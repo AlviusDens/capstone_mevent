@@ -13,243 +13,120 @@ use Midtrans\Notification;
 
 class PaymentController extends Controller
 {
-    public function store(Request $request)
-    {
-        $request->validate([
-            'event_id'    => 'required|integer',
-            'buyer_name'  => 'required|string|max:255',
-            'buyer_email' => 'required|email|max:255',
-            'buyer_phone' => 'required|string|max:20',
-            'quantities'  => 'required|array',
-        ]);
-
-        $totalPrice = 0;
-        $orderItemsData = [];
-
-        // Gunakan DB Transaction agar jika ada kesalahan, stok/order tidak rusak
-        return DB::transaction(function () use ($request, &$totalPrice, &$orderItemsData) {
-
-            foreach ($request->quantities as $ticketId => $qty) {
-                $qty = (int) $qty;
-                if ($qty > 0) {
-                    $ticket = DB::table('ticket_types')->where('id', $ticketId)->lockForUpdate()->first();
-
-                    if (!$ticket) {
-                        return response()->json(['message' => 'Tipe tiket tidak ditemukan.'], 404);
-                    }
-
-                    // Cek ketersediaan stok aktual
-                    $available = $ticket->quota - ($ticket->reserved_quota ?? 0) - ($ticket->sold_quota ?? 0);
-                    if ($qty > $available) {
-                        return response()->json(['message' => "Stok tiket {$ticket->name} tidak mencukupi."], 422);
-                    }
-
-                    $subtotal = $ticket->price * $qty;
-                    $totalPrice += $subtotal;
-
-                    $orderItemsData[] = [
-                        'ticket_type_id' => $ticket->id,
-                        'name'           => substr($ticket->name, 0, 50),
-                        'price'          => (int) $ticket->price,
-                        'quantity'       => $qty,
-                        'subtotal'       => $subtotal,
-                    ];
-
-                    // Reservasi stok tiket sementara
-                    DB::table('ticket_types')
-                        ->where('id', $ticket->id)
-                        ->increment('reserved_quota', $qty);
-                }
-            }
-
-            if ($totalPrice <= 0 || empty($orderItemsData)) {
-                return response()->json(['message' => 'Pilih minimal satu tiket.'], 422);
-            }
-
-            $orderCode = 'MIVENT-' . time() . '-' . rand(100, 999);
-
-            $orderId = DB::table('orders')->insertGetId([
-                'order_code'     => $orderCode,
-                'customer_name'  => $request->buyer_name,
-                'customer_email' => $request->buyer_email,
-                'customer_phone' => $request->buyer_phone,
-                'event_id'       => $request->event_id,
-                'total_amount'   => $totalPrice,
-                'platform_fee'   => 0,
-                'grand_total'    => $totalPrice,
-                'status'         => 'paid',
-                'created_at'     => now(),
-                'updated_at'     => now(),
-            ]);
-
-            // 2. Simpan ke tabel order_items & Generate Tiket / QR Code
-            $midtransItems = [];
-            foreach ($orderItemsData as $item) {
-                $orderItemId = DB::table('order_items')->insertGetId([
-                    'order_id'       => $orderId,
-                    'ticket_type_id' => $item['ticket_type_id'],
-                    'quantity'       => $item['quantity'],
-                    'price'          => $item['price'],
-                    'subtotal'       => $item['subtotal'],
-                    'created_at'     => now(),
-                    'updated_at'     => now(),
-                ]);
-
-                // Generate e-tiket sejumlah quantity yang dibeli ke tabel e_tickets
-                for ($i = 0; $i < $item['quantity']; $i++) {
-                    $ticketCode = 'TKT-' . strtoupper(\Illuminate\Support\Str::random(10));
-
-                    DB::table('e_tickets')->insert([
-                        'order_id'       => $orderId,
-                        'order_item_id'  => $orderItemId,
-                        'ticket_code'    => $ticketCode,
-                        'qr_code_hash'   => md5($ticketCode),
-                        'attendee_name'  => $request->buyer_name,
-                        'attendee_email' => $request->buyer_email,
-                        'attendee_phone' => $request->buyer_phone,
-                        'status'         => 'valid',
-                        'created_at'     => now(),
-                        'updated_at'     => now(),
-                    ]);
-                }
-
-                // --- FIX: TAMBAHKAN SOLD_QUOTA DAN KURANGI RESERVED_QUOTA OTOMATIS SAAT CHECKOUT ---
-                DB::table('ticket_types')
-                    ->where('id', $item['ticket_type_id'])
-                    ->decrement('reserved_quota', $item['quantity']);
-
-                DB::table('ticket_types')
-                    ->where('id', $item['ticket_type_id'])
-                    ->increment('sold_quota', $item['quantity']);
-                // -------------------------------------------------------------------------------
-
-                $midtransItems[] = [
-                    'id'       => (string) $item['ticket_type_id'],
-                    'price'    => $item['price'],
-                    'quantity' => $item['quantity'],
-                    'name'     => $item['name'],
-                ];
-            }
-
-            // 3. Simpan ke tabel payments
-            DB::table('payments')->insert([
-                'order_id'        => $orderId,
-                'payment_gateway' => 'midtrans',
-                'payment_method'  => 'bank_transfer',
-                'amount'          => $totalPrice,
-                'status'          => 'paid',
-                'created_at'      => now(),
-                'updated_at'      => now(),
-            ]);
-
-            // Setup Midtrans Snap Token
-            Config::$serverKey = config('midtrans.server_key');
-            Config::$isProduction = config('midtrans.is_production');
-            Config::$isSanitized = true;
-            Config::$is3ds = true;
-
-            $params = [
-                'transaction_details' => [
-                    'order_id'     => $orderCode,
-                    'gross_amount' => $totalPrice,
-                ],
-                'item_details' => $midtransItems,
-                'customer_details' => [
-                    'first_name' => $request->buyer_name,
-                    'email'      => $request->buyer_email,
-                    'phone'      => $request->buyer_phone,
-                ],
-                'enabled_payments' => [
-                    'bca_va',
-                    'bni_va',
-                    'bri_va',
-                    'cimb_va',
-                    'permata_va',
-                    'other_va'
-                ],
-            ];
-
-            $snapToken = Snap::getSnapToken($params);
-
-            // Update snap_token di tabel orders
-            DB::table('orders')->where('id', $orderId)->update(['snap_token' => $snapToken]);
-
-            return response()->json([
-                'snap_token' => $snapToken,
-                'order_code' => $orderCode,
-            ]);
-        });
-    }
 
     public function callback(Request $request)
     {
-        Config::$serverKey = config('midtrans.server_key');
-        Config::$isProduction = config('midtrans.is_production');
+        Config::$serverKey    = config('midtrans.server_key');
+        Config::$isProduction = (bool) config('midtrans.is_production');
 
         try {
-            $notif = new Notification();
-        } catch (\Exception $e) {
+            $notif = new Notification();   // library ini memverifikasi ulang ke API Midtrans
+        } catch (\Throwable $e) {
             return response()->json(['message' => $e->getMessage()], 400);
         }
 
-        $transactionStatus = $notif->transaction_status;
-        $orderCode = $notif->order_id;
-
-        $order = DB::table('orders')->where('order_code', $orderCode)->first();
+        $order = DB::table('orders')->where('order_code', $notif->order_id)->first();
         if (!$order) {
             return response()->json(['message' => 'Order tidak ditemukan'], 404);
         }
 
-        if ($transactionStatus == 'settlement' || $transactionStatus == 'capture') {
-            DB::transaction(function () use ($order) {
-                // Update status order dan payment menjadi paid
-                DB::table('orders')->where('id', $order->id)->update([
-                    'status'     => 'paid',
-                    'updated_at' => now(),
-                ]);
+        $this->applyMidtransStatus($order, json_decode(json_encode($notif->getResponse()), true));
 
-                DB::table('payments')->where('order_id', $order->id)->update([
-                    'status'     => 'paid',
-                    'updated_at' => now(),
-                ]);
-            });
-            // --- KIRIM EMAIL OTOMATIS KETIKA PEMBAYARAN BERHASIL ---
-            try {
-                $orderComplete = DB::table('orders')
-                    ->join('events', 'orders.event_id', '=', 'events.id')
-                    ->select('orders.*', 'events.title as event_title', 'events.start_time', 'events.venue_name')
-                    ->where('orders.id', $order->id)
-                    ->first();
-
-                if ($orderComplete && $orderComplete->customer_email) {
-                    Mail::to($orderComplete->customer_email)->send(new SendTicketEmail($orderComplete, null));
-                }
-            } catch (\Exception $e) {
-                Log::error('Gagal mengirim email tiket: ' . $e->getMessage());
-            }
-        } else if (in_array($transactionStatus, ['expire', 'deny', 'cancel'])) {
-            DB::transaction(function () use ($order) {
-                DB::table('orders')->where('id', $order->id)->update(['status' => 'cancelled', 'updated_at' => now()]);
-                DB::table('payments')->where('order_id', $order->id)->update(['status' => 'failed', 'updated_at' => now()]);
-
-                // Kembalikan kuota jika transaksi batal
-                $items = DB::table('order_items')->where('order_id', $order->id)->get();
-                foreach ($items as $item) {
-                    DB::table('ticket_types')
-                        ->where('id', $item->ticket_type_id)
-                        ->decrement('reserved_quota', $item['quantity'] ?? $item->quantity);
-
-                    // Kurangi sold_quota jika sebelumnya sudah terhitung
-                    DB::table('ticket_types')
-                        ->where('id', $item->ticket_type_id)
-                        ->decrement('sold_quota', $item->quantity);
-                }
-            });
-        }
-
-        return response()->json(['message' => 'Callback diproses successfully']);
+        return response()->json(['message' => 'OK']);
     }
 
+    private function applyMidtransStatus(object $order, array $p): void
+    {
+        $status = $p['transaction_status'] ?? '';
+        $fraud  = $p['fraud_status'] ?? 'accept';
+        $isPaid = $status === 'settlement' || ($status === 'capture' && $fraud === 'accept');
+        $sendEmail = false;
+
+        DB::transaction(function () use ($order, $p, $status, $isPaid, &$sendEmail) {
+            $o = DB::table('orders')->where('id', $order->id)->lockForUpdate()->first();
+
+            $payment = [
+                'payment_gateway' => 'midtrans',
+                'transaction_id'  => $p['transaction_id'] ?? null,
+                'payment_method'  => $p['payment_type'] ?? 'unknown',
+                'amount'          => $o->grand_total,
+                'raw_response'    => json_encode($p),
+                'updated_at'      => now(),
+            ];
+            $exists = DB::table('payments')->where('order_id', $o->id)->exists();
+            $save = fn(array $extra) => $exists
+                ? DB::table('payments')->where('order_id', $o->id)->update($payment + $extra)
+                : DB::table('payments')->insert($payment + $extra + ['order_id' => $o->id, 'created_at' => now()]);
+
+            $items = DB::table('order_items')->where('order_id', $o->id)->get();
+
+            if ($isPaid) {
+                if ($o->status === 'pending') {
+                    DB::table('orders')->where('id', $o->id)->update([
+                        'status' => 'paid',
+                        'payment_method' => $payment['payment_method'],
+                        'paid_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    $save(['status' => 'paid', 'paid_at' => now()]);
+                    DB::table('e_tickets')->where('order_id', $o->id)->where('status', 'pending')
+                        ->update(['status' => 'valid', 'updated_at' => now()]);
+                    foreach ($items as $it) {
+                        DB::table('ticket_types')->where('id', $it->ticket_type_id)->update([
+                            'reserved_quota' => DB::raw('GREATEST(reserved_quota - ' . (int) $it->quantity . ', 0)'),
+                            'sold_quota'     => DB::raw('sold_quota + ' . (int) $it->quantity),
+                            'updated_at'     => now(),
+                        ]);
+                    }
+                    $sendEmail = true;               // hanya sekali
+                } elseif ($o->status === 'paid') {
+                    $save(['status' => 'paid']);     // sinkron capture -> settlement
+                }
+                return;
+            }
+
+            if (in_array($status, ['expire', 'deny', 'cancel'], true)) {
+                if ($o->status === 'pending') {
+                    DB::table('orders')->where('id', $o->id)->update(['status' => 'cancelled', 'updated_at' => now()]);
+                    $save(['status' => 'failed']);
+                    DB::table('e_tickets')->where('order_id', $o->id)->update(['status' => 'cancelled', 'updated_at' => now()]);
+                    foreach ($items as $it) {
+                        DB::table('ticket_types')->where('id', $it->ticket_type_id)->update([
+                            'reserved_quota' => DB::raw('GREATEST(reserved_quota - ' . (int) $it->quantity . ', 0)'),
+                        ]);
+                    }
+                }
+                return;
+            }
+
+            if ($status === 'pending' && $o->status === 'pending') {
+                $save(['status' => 'pending']);      // simpan payment_type (misal gopay) lebih awal
+                return;
+            }
+
+            // refund / partial_refund / chargeback: hanya dicatat. Status refund
+            // dikelola MassRefundDisputeController supaya tidak balapan.
+            if ($exists) {
+                DB::table('payments')->where('order_id', $o->id)
+                    ->update(['raw_response' => $payment['raw_response'], 'updated_at' => now()]);
+            }
+        });
+
+        if ($sendEmail) {
+            try {
+                $full = DB::table('orders')
+                    ->join('events', 'orders.event_id', '=', 'events.id')
+                    ->select('orders.*', 'events.title as event_title', 'events.start_time', 'events.venue_name')
+                    ->where('orders.id', $order->id)->first();
+
+                if ($full && $full->customer_email) {
+                    Mail::to($full->customer_email)->send(new SendTicketEmail($full, null));
+                }
+            } catch (\Throwable $e) {
+                Log::error('Gagal mengirim email tiket: ' . $e->getMessage());
+            }
+        }
+    }
 
     public function showTicket($orderCode)
     {
@@ -268,14 +145,10 @@ class PaymentController extends Controller
             Config::$isProduction = config('midtrans.is_production');
 
             try {
-                $status = \Midtrans\Transaction::status($orderCode);
-                $transactionStatus = data_get($status, 'transaction_status');
-                if (in_array($transactionStatus, ['settlement', 'capture'])) {
-                    DB::table('orders')->where('id', $order->id)->update(['status' => 'paid', 'updated_at' => now()]);
-                    DB::table('payments')->where('order_id', $order->id)->update(['status' => 'paid', 'updated_at' => now()]);
-                    $order->status = 'paid';
-                }
-            } catch (\Exception $e) {
+                $status = json_decode(json_encode(\Midtrans\Transaction::status($orderCode)), true);
+                $this->applyMidtransStatus($order, $status);
+                $order->status = DB::table('orders')->where('id', $order->id)->value('status');
+            } catch (\Throwable $e) {
                 Log::warning('Gagal cek status Midtrans: ' . $e->getMessage());
             }
         }

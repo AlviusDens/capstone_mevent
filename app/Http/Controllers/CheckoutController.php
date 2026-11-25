@@ -129,35 +129,35 @@ class CheckoutController extends Controller
                 ]);
 
                 // 2. Menyimpan detail order_items Sekaligus GENERATE E-TIKET & QR CODE
-foreach ($items as $item) {
-    $orderItemId = DB::table('order_items')->insertGetId([
-        'order_id' => $orderId,
-        'ticket_type_id' => $item['ticket']->id,
-        'quantity' => $item['quantity'],
-        'price' => $item['ticket']->price,
-        'subtotal' => $item['subtotal'],
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
+                foreach ($items as $item) {
+                    $orderItemId = DB::table('order_items')->insertGetId([
+                        'order_id' => $orderId,
+                        'ticket_type_id' => $item['ticket']->id,
+                        'quantity' => $item['quantity'],
+                        'price' => $item['ticket']->price,
+                        'subtotal' => $item['subtotal'],
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
 
-    // Generate e-tiket sejumlah quantity yang dibeli
-    for ($i = 0; $i < $item['quantity']; $i++) {
-        $ticketCode = 'TKT-' . strtoupper(Str::random(10));
+                    // Generate e-tiket sejumlah quantity yang dibeli
+                    for ($i = 0; $i < $item['quantity']; $i++) {
+                        $ticketCode = 'TKT-' . strtoupper(Str::random(10));
 
-        DB::table('e_tickets')->insert([
-            'order_id'       => $orderId,
-            'order_item_id'  => $orderItemId, // Wajib di e_tickets
-            'ticket_code'    => $ticketCode,
-            'qr_code_hash'   => md5($ticketCode), // Hash unik untuk QR code
-            'attendee_name'  => $validated['buyer_name'], // Nama pemesan/pengunjung
-            'attendee_email' => $validated['buyer_email'], // Email pemesan
-            'attendee_phone' => $validated['buyer_phone'], // No HP pemesan
-            'status'         => 'valid',    // Default status di e_tickets adalah 'valid'
-            'created_at'     => now(),
-            'updated_at'     => now(),
-        ]);
-    }
-}
+                        DB::table('e_tickets')->insert([
+                            'order_id'       => $orderId,
+                            'order_item_id'  => $orderItemId, // Wajib di e_tickets
+                            'ticket_code'    => $ticketCode,
+                            'qr_code_hash'   => md5($ticketCode), // Hash unik untuk QR code
+                            'attendee_name'  => $validated['buyer_name'], // Nama pemesan/pengunjung
+                            'attendee_email' => $validated['buyer_email'], // Email pemesan
+                            'attendee_phone' => $validated['buyer_phone'], // No HP pemesan
+                            'status'         => 'valid',    // Default status di e_tickets adalah 'valid'
+                            'created_at'     => now(),
+                            'updated_at'     => now(),
+                        ]);
+                    }
+                }
 
                 return DB::table('orders')->where('id', $orderId)->first();
             });
@@ -191,7 +191,6 @@ foreach ($items as $item) {
                 'snap_token' => $snapToken,
                 'order_code' => $result->order_code,
             ]);
-
         } catch (\Throwable $e) {
 
             Log::error('Checkout gagal: ' . $e->getMessage());

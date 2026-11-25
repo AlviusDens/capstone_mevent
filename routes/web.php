@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\AdminKycController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminEventVerificationController;
 use App\Http\Controllers\Admin\AdminPayoutController;
+use App\Http\Controllers\Admin\MassRefundDisputeController;
 
 // Payment & Checkout Controllers
 use App\Http\Controllers\PaymentController;
@@ -118,6 +119,12 @@ Route::group([], function () {
     Route::get('/admin/payout/{id}', [AdminPayoutController::class, 'show'])->name('admin.payout.show');
     Route::post('/admin/payout/{id}/approve', [AdminPayoutController::class, 'approve'])->name('admin.payout.approve');
     Route::post('/admin/payout/{id}/reject', [AdminPayoutController::class, 'reject'])->name('admin.payout.reject');
+
+    // Rute Mass Refund & Sengketa
+   Route::get('/admin/mass-refund', [MassRefundDisputeController::class, 'index'])->name('admin.mass-refund.index');
+    Route::get('/admin/mass-refund/{id}', [MassRefundDisputeController::class, 'show'])->name('admin.mass-refund.show');
+    Route::post('/admin/mass-refund/queue', [MassRefundDisputeController::class, 'queueFromOrder'])->name('admin.mass-refund.queue');
+    Route::post('/admin/mass-refund/execute', [MassRefundDisputeController::class, 'execute'])->name('admin.mass-refund.execute');
 
     Route::post('/admin/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
 });
