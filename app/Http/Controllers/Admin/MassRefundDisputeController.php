@@ -6,12 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Services\MidtransRefundService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class MassRefundDisputeController extends Controller
 {
+    private const STATUS_FILTERS = ['requested', 'disputed', 'processing', 'refunded', 'failed', 'rejected'];
+
     public function index(Request $request)
     {
         $query = DB::table('refunds')
@@ -22,6 +23,7 @@ class MassRefundDisputeController extends Controller
                 'refunds.id',
                 'refunds.order_id',
                 'refunds.event_id',
+                'refunds.type',
                 'refunds.amount',
                 'refunds.reason',
                 'refunds.status',
@@ -34,7 +36,7 @@ class MassRefundDisputeController extends Controller
                 'orders.grand_total',
                 'orders.status as order_status',
                 'events.title as event_title',
-                DB::raw("COALESCE(payments.payment_method, orders.payment_method, 'midtrans') as payment_method")
+                DB::raw("COALESCE(payments.payment_method, orders.payment_method, 'unknown') as payment_method")
             )
             ->orderByRaw("CASE WHEN refunds.status IN ('requested', 'disputed') THEN 0 ELSE 1 END")
             ->orderByDesc('refunds.created_at');
@@ -43,7 +45,7 @@ class MassRefundDisputeController extends Controller
             $query->where('refunds.type', $request->category === 'dispute' ? 'dispute' : 'refund');
         }
 
-        if ($request->filled('status') && in_array($request->status, ['requested', 'disputed', 'refunded', 'failed', 'rejected'], true)) {
+        if ($request->filled('status') && in_array($request->status, self::STATUS_FILTERS, true)) {
             $query->where('refunds.status', $request->status);
         }
 
@@ -77,7 +79,14 @@ class MassRefundDisputeController extends Controller
             ->leftJoin('payments', 'orders.id', '=', 'payments.order_id')
             ->where('refunds.id', $id)
             ->select(
-                'refunds.*',
+                'refunds.id',
+                'refunds.type',
+                'refunds.amount',
+                'refunds.reason',
+                'refunds.status',
+                'refunds.admin_note',
+                'refunds.gateway_refund_id',
+                'refunds.order_id',
                 'orders.order_code',
                 'orders.customer_name',
                 'orders.customer_email',
@@ -88,8 +97,7 @@ class MassRefundDisputeController extends Controller
                 'events.venue_name',
                 'events.start_time',
                 'payments.transaction_id as pg_transaction_id',
-                'payments.raw_response as pg_raw_response',
-                DB::raw("COALESCE(payments.payment_method, orders.payment_method, 'midtrans') as payment_method")
+                DB::raw("COALESCE(payments.payment_method, orders.payment_method, 'unknown') as payment_method")
             )
             ->first();
 
@@ -122,23 +130,25 @@ class MassRefundDisputeController extends Controller
             return back()->withErrors(['order_id' => 'Hanya order berstatus paid yang dapat diajukan refund/sengketa.']);
         }
 
-        $exists = DB::table('refunds')->where('order_id', $order->id)->exists();
-        if ($exists) {
+        if (DB::table('refunds')->where('order_id', $order->id)->exists()) {
             return back()->withErrors(['order_id' => "Order {$order->order_code} sudah ada di daftar antrean."]);
         }
 
-        $prefix = $validated['type'] === 'disputed' ? '[SENGKETA] ' : '';
-
-        DB::table('refunds')->insert([
-            'order_id'   => $order->id,
-            'event_id'   => $order->event_id,
-            'type'       => $validated['type'] === 'disputed' ? 'dispute' : 'refund',
-            'amount'     => $order->grand_total,
-            'reason'     => $validated['reason'],          // tanpa prefix [SENGKETA]
-            'status'     => $validated['type'],
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        try {
+            DB::table('refunds')->insert([
+                'order_id'   => $order->id,
+                'event_id'   => $order->event_id,
+                'type'       => $validated['type'] === 'disputed' ? 'dispute' : 'refund',
+                'amount'     => $order->grand_total,
+                'reason'     => $validated['reason'],
+                'status'     => $validated['type'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (Throwable $e) {
+            // unique(order_id) menangkap kasus dua admin memasukkan order yang sama bersamaan
+            return back()->withErrors(['order_id' => "Order {$order->order_code} sudah ada di daftar antrean."]);
+        }
 
         return redirect()
             ->route('admin.mass-refund.index')
@@ -148,7 +158,7 @@ class MassRefundDisputeController extends Controller
     public function execute(Request $request, MidtransRefundService $midtrans)
     {
         $validated = $request->validate([
-            'selected_ids'   => ['required', 'array', 'min:1', 'max:10'],   // batasi batch
+            'selected_ids'   => ['required', 'array', 'min:1', 'max:10'],
             'selected_ids.*' => ['integer', 'distinct'],
             'decision'       => ['required', 'in:approve_refund,reject_dispute'],
             'admin_note'     => ['nullable', 'string', 'max:250'],
@@ -157,7 +167,9 @@ class MassRefundDisputeController extends Controller
         set_time_limit(180);
         $adminId = $this->resolveAdminId();
         $results = ['success' => [], 'failed' => []];
-        $fail = fn($code, $why) => $results['failed'][] = ['order_code' => $code, 'reason' => $why];
+        $fail = function (string $code, string $why) use (&$results) {
+            $results['failed'][] = ['order_code' => $code, 'reason' => $why];
+        };
 
         foreach ($validated['selected_ids'] as $id) {
             $trx = DB::table('refunds')
@@ -185,28 +197,29 @@ class MassRefundDisputeController extends Controller
                 continue;
             }
 
-            $revert = fn() => DB::table('refunds')->where('id', $id)->update(['status' => $prev, 'updated_at' => now()]);
+            $revert = fn() => DB::table('refunds')->where('id', $id)
+                ->update(['status' => $prev, 'updated_at' => now()]);
 
             // ===== TOLAK =====
             if ($validated['decision'] === 'reject_dispute') {
                 $note = $validated['admin_note'] ?: 'Pengajuan ditolak oleh Admin';
                 DB::table('refunds')->where('id', $id)->update([
-                    'status' => 'rejected',
-                    'admin_note' => $note,
+                    'status'       => 'rejected',
+                    'admin_note'   => $note,
                     'processed_by' => $adminId,
                     'processed_at' => now(),
-                    'updated_at' => now(),
+                    'updated_at'   => now(),
                 ]);
                 $this->writeApiAuditLog([
-                    'timestamp' => now()->toDateTimeString(),
-                    'admin_id' => $adminId,
-                    'refund_id' => $id,
-                    'order_code' => $trx->order_code,
+                    'timestamp'   => now()->toDateTimeString(),
+                    'admin_id'    => $adminId,
+                    'refund_id'   => $id,
+                    'order_code'  => $trx->order_code,
                     'action_type' => 'reject_dispute',
                     'http_status' => '-',
-                    'is_success' => true,
-                    'is_pg_call' => false,
-                    'message' => $note,
+                    'is_success'  => true,
+                    'is_pg_call'  => false,
+                    'message'     => $note,
                 ]);
                 $results['success'][] = ['order_code' => $trx->order_code, 'message' => 'Pengajuan ditolak.'];
                 continue;
@@ -223,7 +236,8 @@ class MassRefundDisputeController extends Controller
                 $fail($trx->order_code, 'Nominal refund tidak valid.');
                 continue;
             }
-            $hasUsedTicket = DB::table('e_tickets')->where('order_id', $trx->order_id)->where('status', 'used')->exists();
+            $hasUsedTicket = DB::table('e_tickets')
+                ->where('order_id', $trx->order_id)->where('status', 'used')->exists();
             if ($trx->type === 'refund' && $hasUsedTicket) {
                 $revert();
                 $fail($trx->order_code, 'E-ticket sudah dipakai check-in; hanya bisa diproses sebagai Sengketa.');
@@ -232,48 +246,64 @@ class MassRefundDisputeController extends Controller
 
             // ===== PANGGIL MIDTRANS (di luar DB transaction) =====
             $refundKey = 'RFND-' . $trx->order_code . '-' . now()->format('YmdHis');
-            $pg = $midtrans->executeRefund($trx->order_code, $refundKey, $trx->amount, $validated['admin_note'] ?: $trx->reason);
+            $pg = $midtrans->executeRefund(
+                $trx->order_code,
+                $refundKey,
+                $trx->amount,
+                $validated['admin_note'] ?: $trx->reason
+            );
 
-            $audit = [
-                'timestamp' => now()->toDateTimeString(),
-                'admin_id' => $adminId,
-                'refund_id' => $id,
-                'order_code' => $trx->order_code,
-                'refund_key' => $refundKey,
+            $this->writeApiAuditLog([
+                'timestamp'   => now()->toDateTimeString(),
+                'admin_id'    => $adminId,
+                'refund_id'   => $id,
+                'order_code'  => $trx->order_code,
+                'refund_key'  => $refundKey,
                 'action_type' => $trx->type === 'dispute' ? 'dispute_refund' : 'mass_refund',
-                'endpoint' => $pg['endpoint'],
-                'request' => $pg['request_payload'],
+                'endpoint'    => $pg['endpoint'],
+                'request'     => $pg['request_payload'],
                 'http_status' => $pg['http_status'],
-                'response' => $pg['response_body'],
-                'is_success' => $pg['success'],
-                'is_pg_call' => true,
-                'message' => $pg['message'],
-            ];
-            $this->writeApiAuditLog($audit);   // tulis SEBELUM update DB
+                'response'    => $pg['response_body'],
+                'is_success'  => $pg['success'],
+                'is_pg_call'  => true,
+                'message'     => $pg['message'],
+            ]); // ditulis SEBELUM update DB
 
             try {
                 DB::transaction(function () use ($trx, $id, $pg, $refundKey, $adminId, $validated) {
                     $common = [
-                        'refund_key' => $refundKey,
-                        'admin_note' => $validated['admin_note'] ?? null,
+                        'refund_key'       => $refundKey,
+                        'admin_note'       => $validated['admin_note'] ?? null,
                         'gateway_response' => json_encode($pg['response_body']),
-                        'processed_by' => $adminId,
-                        'processed_at' => now(),
-                        'updated_at' => now(),
+                        'processed_by'     => $adminId,
+                        'processed_at'     => now(),
+                        'updated_at'       => now(),
                     ];
 
-                    if ($pg['success']) {
-                        DB::table('refunds')->where('id', $id)->update($common + [
-                            'status' => 'refunded',
-                            'gateway_refund_id' => (string) ($pg['response_body']['refund_chargeback_id'] ?? $refundKey),
-                        ]);
-                        DB::table('orders')->where('id', $trx->order_id)->update(['status' => 'refunded', 'updated_at' => now()]);
-                        DB::table('payments')->where('order_id', $trx->order_id)->update(['status' => 'refunded', 'updated_at' => now()]);
-                        // jangan menimpa tiket 'used' (jejak check-in)
-                        DB::table('e_tickets')->where('order_id', $trx->order_id)->where('status', 'valid')
-                            ->update(['status' => 'refunded', 'updated_at' => now()]);
-                    } else {
+                    if (!$pg['success']) {
                         DB::table('refunds')->where('id', $id)->update($common + ['status' => 'failed']);
+                        return;
+                    }
+
+                    DB::table('refunds')->where('id', $id)->update($common + [
+                        'status'            => 'refunded',
+                        'gateway_refund_id' => (string) ($pg['response_body']['refund_chargeback_id'] ?? $refundKey),
+                    ]);
+                    DB::table('orders')->where('id', $trx->order_id)
+                        ->update(['status' => 'refunded', 'updated_at' => now()]);
+                    DB::table('payments')->where('order_id', $trx->order_id)
+                        ->update(['status' => 'refunded', 'updated_at' => now()]);
+
+                    // Jangan menimpa tiket 'used' (jejak check-in)
+                    DB::table('e_tickets')->where('order_id', $trx->order_id)->where('status', 'valid')
+                        ->update(['status' => 'refunded', 'updated_at' => now()]);
+
+                    // Kembalikan kuota terjual
+                    foreach (DB::table('order_items')->where('order_id', $trx->order_id)->get() as $it) {
+                        DB::table('ticket_types')->where('id', $it->ticket_type_id)->update([
+                            'sold_quota' => DB::raw('GREATEST(sold_quota - ' . (int) $it->quantity . ', 0)'),
+                            'updated_at' => now(),
+                        ]);
                     }
                 });
             } catch (Throwable $e) {
@@ -281,14 +311,26 @@ class MassRefundDisputeController extends Controller
                 if (!$pg['success']) {
                     DB::table('refunds')->where('id', $id)->update(['status' => 'failed', 'updated_at' => now()]);
                 }
-                Log::critical('Refund DB update gagal', ['refund_id' => $id, 'pg_success' => $pg['success'], 'error' => $e->getMessage()]);
-                $fail($trx->order_code, 'Database error: ' . $e->getMessage() . ($pg['success'] ? ' (PG SUDAH refund, cek manual!)' : ''));
+                Log::critical('Refund DB update gagal', [
+                    'refund_id' => $id,
+                    'pg_success' => $pg['success'],
+                    'error' => $e->getMessage(),
+                ]);
+                $fail(
+                    $trx->order_code,
+                    'Database error: ' . $e->getMessage() . ($pg['success'] ? ' (PG SUDAH refund, cek manual!)' : '')
+                );
                 continue;
             }
 
-            $pg['success']
-                ? $results['success'][] = ['order_code' => $trx->order_code, 'message' => "{$pg['message']} (Key: {$refundKey})"]
-                : $fail($trx->order_code, "[HTTP {$pg['http_status']}] {$pg['message']}");
+            if ($pg['success']) {
+                $results['success'][] = [
+                    'order_code' => $trx->order_code,
+                    'message'    => "{$pg['message']} (Key: {$refundKey})",
+                ];
+            } else {
+                $fail($trx->order_code, "[HTTP {$pg['http_status']}] {$pg['message']}");
+            }
         }
 
         return redirect()->route('admin.mass-refund.index')->with('execution_results', $results);
@@ -306,6 +348,7 @@ class MassRefundDisputeController extends Controller
 
         return (int) $id;
     }
+
     private function writeApiAuditLog(array $entry): void
     {
         Log::build([
@@ -314,22 +357,37 @@ class MassRefundDisputeController extends Controller
         ])->info(json_encode($entry, JSON_UNESCAPED_UNICODE));
     }
 
+    /**
+     * Baca hanya bagian akhir file log (maks 256 KB) supaya tidak berat saat log membesar.
+     */
     private function getRecentApiLogs(int $limit = 10): array
     {
         $path = storage_path('logs/refund_api.log');
-        if (!File::exists($path)) {
+        if (!is_file($path)) {
             return [];
         }
 
-        $lines  = array_filter(explode("\n", trim(File::get($path))));
-        $lines  = array_slice(array_reverse($lines), 0, $limit);
+        $size = filesize($path);
+        $read = min($size, 262144);
+        $fh   = fopen($path, 'rb');
+        if (!$fh) {
+            return [];
+        }
+        fseek($fh, $size - $read);
+        $chunk = (string) fread($fh, $read);
+        fclose($fh);
+
+        $lines  = array_filter(explode("\n", trim($chunk)));
         $parsed = [];
 
-        foreach ($lines as $line) {
-            if (preg_match('/\{.*\}$/', $line, $matches)) {
+        foreach (array_reverse($lines) as $line) {
+            if (preg_match('/\{.*\}\s*$/', $line, $matches)) {
                 $data = json_decode($matches[0], true);
                 if (is_array($data)) {
                     $parsed[] = $data;
+                    if (count($parsed) >= $limit) {
+                        break;
+                    }
                 }
             }
         }
