@@ -15,7 +15,6 @@ class MidtransRefundService
 
     public function __construct()
     {
-        // Key ada di config/midtrans.php (bukan services.php)
         $this->serverKey = (string) config('midtrans.server_key');
         $this->baseUrl   = config('midtrans.is_production', false)
             ? 'https://api.midtrans.com/v2'

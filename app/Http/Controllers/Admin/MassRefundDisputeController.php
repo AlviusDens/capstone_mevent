@@ -267,7 +267,7 @@ class MassRefundDisputeController extends Controller
                 'is_success'  => $pg['success'],
                 'is_pg_call'  => true,
                 'message'     => $pg['message'],
-            ]); // ditulis SEBELUM update DB
+            ]);
 
             try {
                 DB::transaction(function () use ($trx, $id, $pg, $refundKey, $adminId, $validated) {
