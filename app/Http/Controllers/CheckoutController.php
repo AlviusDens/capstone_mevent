@@ -46,6 +46,28 @@ class CheckoutController extends Controller
             'quantities.*' => 'required|integer|min:0',
         ]);
 
+        //cek apakah ada order pending untuk event dan email yang sama
+        $existingPendingOrder = DB::table('orders')
+            ->where('event_id', $request->event_id)
+            ->where('customer_email', $request->buyer_email)
+            ->where('status', 'pending')
+            ->whereNotNull('snap_token')
+            ->where(function ($query) {
+                $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
+            ->orderByDesc('id')
+            ->first();
+
+        if ($existingPendingOrder) {
+            return response()->json([
+                'message'    => 'Anda masih memiliki transaksi yang belum dibayar untuk event ini. Melanjutkan pembayaran sebelumnya.',
+                'order_code' => $existingPendingOrder->order_code,
+                'snap_token' => $existingPendingOrder->snap_token,
+            ], 200);
+        }
+
+        DB::beginTransaction();
         try {
             // ===== 1. Buat order + reservasi stok + e-ticket (status pending) =====
             ['order' => $order, 'midtrans_items' => $midtransItems] = DB::transaction(function () use ($validated) {
