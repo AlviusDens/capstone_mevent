@@ -16,6 +16,6 @@ class PanitiaDashboardController extends Controller
         // Anda bisa menambahkan logika lain di sini nanti,
         // misalnya mengambil data jumlah tiket yang sudah di-scan oleh panitia ini.
 
-        return view('eo.panitia.dashboard');
+        return view('EO.Panitia.dashboard');
     }
 }

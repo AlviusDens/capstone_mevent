@@ -11,7 +11,7 @@ class PanitiaAuthController extends Controller
     // Menampilkan halaman form login
     public function login()
     {
-        return view('eo.panitia.login');
+        return view('EO.Panitia.login');
     }
 
     // Memproses data login

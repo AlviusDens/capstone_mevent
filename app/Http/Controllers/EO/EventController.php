@@ -25,7 +25,7 @@ class EventController extends Controller
             ->get();
 
         $oldTickets = old('tickets', []);
-        return view('eo.events.create', compact('categories', 'oldTickets'));
+        return view('EO.Events.create', compact('categories', 'oldTickets'));
     }
 
     // Simpan event dan jenis tiket
@@ -197,7 +197,7 @@ class EventController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        return view('eo.events.daftar', compact('events'));
+        return view('EO.Events.daftar', compact('events'));
     }
 
     // Ajukan event untuk ditinjau admin
@@ -269,7 +269,7 @@ class EventController extends Controller
         $categories = DB::table('event_categories')->get();
         $tickets = DB::table('ticket_types')->where('event_id', $id)->get();
 
-        return view('eo.events.edit', compact('event', 'categories', 'tickets'));
+        return view('EO.Events.edit', compact('event', 'categories', 'tickets'));
     }
 
     public function update(Request $request, $id)
@@ -432,7 +432,7 @@ class EventController extends Controller
             ->orderByDesc('e_tickets.checked_in_at')
             ->get();
 
-        return view('eo.events.detail', compact('event', 'category', 'tickets', 'presensi'));
+        return view('EO.Events.detail', compact('event', 'category', 'tickets', 'presensi'));
     }
 
     private function validateTicketQuota(array $tickets): void

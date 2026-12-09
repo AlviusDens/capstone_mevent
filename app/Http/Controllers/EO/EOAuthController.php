@@ -19,7 +19,7 @@ class EOAuthController extends Controller
 
         session()->forget(['eo_user_id', 'eo_otp_verified']);
 
-        return view('eo.registration.register');
+        return view('EO.Registration.register');
     }
 
     public function store(Request $request)
@@ -175,7 +175,7 @@ class EOAuthController extends Controller
             return redirect()->route('eo.dashboard');
         }
 
-        return view('eo.login');
+        return view('EO.login');
     }
 
     public function authenticate(Request $request)

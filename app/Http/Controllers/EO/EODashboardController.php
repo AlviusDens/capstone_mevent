@@ -16,7 +16,7 @@ class EODashboardController extends Controller
 
         $eoId = session('eo_user_id');
 
-        $eoAccount = DB::table('users') 
+        $eoAccount = DB::table('users')
             ->where('id', $eoId)
             ->first();
 
@@ -75,6 +75,6 @@ class EODashboardController extends Controller
             'peserta_hadir' => $totalPesertaHadir,
         ];
 
-        return view('eo.dashboard', compact('stats', 'events'));
+        return view('EO.dashboard', compact('stats', 'events'));
     }
 }

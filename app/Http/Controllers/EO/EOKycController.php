@@ -16,7 +16,7 @@ class EOKycController extends Controller
             return redirect()->route('eo.register');
         }
 
-        return view('eo.registration.otp');
+        return view('EO.Registration.otp');
     }
 
     public function verifyOtp(Request $request)
@@ -118,7 +118,7 @@ class EOKycController extends Controller
             return redirect()->route('eo.otp');
         }
 
-        return view('eo.registration.kyc', compact('profile'));
+        return view('EO.Registration.kyc', compact('profile'));
     }
 
     public function submitKyc(Request $request)
@@ -233,7 +233,7 @@ class EOKycController extends Controller
 
         return redirect()->route('eo.pending');
     }
-    
+
     public function pending()
     {
         $userId = session('eo_user_id');
@@ -255,6 +255,6 @@ class EOKycController extends Controller
             ->where('user_id', $userId)
             ->first();
 
-        return view('eo.registration.pending', compact('profile'));
+        return view('EO.Registration.pending', compact('profile'));
     }
 }

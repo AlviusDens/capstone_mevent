@@ -55,7 +55,7 @@ class PayoutController extends Controller
             ->orderBy('payouts.created_at', 'desc')
             ->get();
 
-        return view('eo.payout.index', compact('events', 'payouts', 'availableBalance', 'totalRevenue'));
+        return view('EO.Payout.index', compact('events', 'payouts', 'availableBalance', 'totalRevenue'));
     }
 
     // Menyimpan pengajuan payout baru per event ke database

@@ -3,10 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Models\AdminEventModeration;
-use App\Models\OrganizerProfile;
+
 
 class AdminDashboardController extends Controller
 {
@@ -36,9 +34,6 @@ class AdminDashboardController extends Controller
             'total_tiket' => $totalTiket,
         ];
 
-        return view(
-            'admin.dashboard',
-            compact('data')
-        );
+        return view('Admin.dashboard', compact('data'));
     }
 }
