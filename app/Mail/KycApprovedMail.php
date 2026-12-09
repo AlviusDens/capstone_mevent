@@ -24,19 +24,13 @@ class KycApprovedMail extends Mailable
         $this->profile = $profile;
     }
 
-    public function build()
-    {
-        return $this->subject('Verifikasi Akun EO M!VENT - Disetujui')
-            ->view('emails.kyc.approved');
-    }
-
     /**
      * Get the message envelope.
      */
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Kyc Approved Mail',
+            subject: 'Verifikasi Akun EO M!VENT - Disetujui',
         );
     }
 
@@ -46,7 +40,7 @@ class KycApprovedMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'kyc.approved',
+            view: 'Admin.kyc.approved',
         );
     }
 

@@ -39,8 +39,8 @@ class PanitiaAuthController extends Controller
             }
         }
 
-        // Jika email/password salah
-        return back()->with('error', 'Email atau password yang Anda masukkan salah.');
+        // Jika nama akun/password salah
+        return back()->with('error', 'Nama akun atau password yang Anda masukkan salah.');
     }
 
     // Memproses proses logout

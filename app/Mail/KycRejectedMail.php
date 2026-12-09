@@ -28,19 +28,13 @@ class KycRejectedMail extends Mailable
         $this->reason = $reason;
     }
 
-    public function build()
-    {
-        return $this->subject('Verifikasi Akun EO M!VENT - Ditolak')
-                    ->view('emails.kyc.rejected');
-    }
-
     /**
      * Get the message envelope.
      */
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Kyc Rejected Mail',
+            subject: 'Verifikasi Akun EO M!VENT - Ditolak',
         );
     }
 
@@ -50,7 +44,7 @@ class KycRejectedMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'kyc.rejected',
+            view: 'Admin.kyc.rejected',
         );
     }
 

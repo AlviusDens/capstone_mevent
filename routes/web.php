@@ -85,14 +85,12 @@ Route::middleware(['guest'])->group(function () {
 });
 
 Route::middleware(['auth'])->prefix('panitia')->name('panitia.')->group(function () {
+    Route::get('/dashboard', [PanitiaDashboardController::class, 'index'])->name('dashboard');
     Route::get('/scan', [PanitiaScanController::class, 'index'])->name('scan.index');
-    Route::post('panitia/scan/process', [PanitiaScanController::class, 'processScan'])->name('scan.process');
+    Route::post('/scan/process', [PanitiaScanController::class, 'processScan'])->name('scan.process');
 });
 
-Route::group([], function () {
-    Route::get('/panitia/dashboard', [PanitiaDashboardController::class, 'index'])->name('panitia.dashboard');
-    Route::post('/logout-panitia', [PanitiaAuthController::class, 'logout'])->name('panitia.logout');
-});
+Route::post('/logout-panitia', [PanitiaAuthController::class, 'logout'])->name('panitia.logout');
 
 // ADMIN ROUTES
 Route::middleware(['guest'])->group(function () {

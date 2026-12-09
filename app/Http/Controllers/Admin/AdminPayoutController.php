@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Payout;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -81,10 +80,12 @@ class AdminPayoutController extends Controller
                 return back()->with('error', 'Payment Gateway gagal memproses transfer: ' . $gatewayResponse['message']);
             }
 
+            $adminId = session('admin_user_id') ?? session('admin_id');
+
             // 2. Simpan kode referensi / bukti transfer ke proof_of_transfer & ubah status menjadi completed
             Payout::simpanApprovalDanTransfer(
                 $id,
-                Auth::id(),
+                $adminId,
                 $gatewayResponse['reference_id']
             );
 
@@ -119,7 +120,9 @@ class AdminPayoutController extends Controller
                 ->with('error', 'Pengajuan payout tidak valid atau sudah diproses sebelumnya.');
         }
 
-        Payout::simpanPenolakan($id, Auth::id(), $request->rejection_reason);
+        $adminId = session('admin_user_id') ?? session('admin_id');
+
+        Payout::simpanPenolakan($id, $adminId, $request->rejection_reason);
 
         // Kirim notifikasi penolakan ke EO
         $this->kirimNotifikasiKeEO($payout, 'rejected', null, $request->rejection_reason);

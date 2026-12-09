@@ -350,7 +350,7 @@
                     <option value="requested" @selected(request('status') === 'requested')>Requested</option>
                     <option value="disputed" @selected(request('status') === 'disputed')>Disputed</option>
                     <option value="refunded" @selected(request('status') === 'refunded')>Refunded</option>
-                    <option value="requested" @selected(request('status') === 'processing')>processing</option>
+                    <option value="processing" @selected(request('status') === 'processing')>Processing</option>
                     <option value="failed" @selected(request('status') === 'failed')>Failed</option>
                     <option value="rejected" @selected(request('status') === 'rejected')>Rejected</option>
                 </select>
@@ -533,19 +533,20 @@
     </div>
 
     <script>
+        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[c]));
+        const showUrl = (id) => "{{ route('admin.mass-refund.show', ['id' => '__ID__']) }}".replace('__ID__', id);
+
         document.getElementById('checkAll')?.addEventListener('change', function(e) {
             document.querySelectorAll('.row-check').forEach(cb => cb.checked = e.target.checked);
         });
 
         function confirmMassExecution() {
-            const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;'
-            } [c]));
-            const showUrl = (id) => "{{ route('admin.mass-refund.show', ['id' => '__ID__']) }}".replace('__ID__', id);
             const checkedCount = document.querySelectorAll('.row-check:checked').length;
             const form = document.getElementById('massExecuteForm');
 
@@ -584,43 +585,42 @@
         }
 
         async function openDetailModal(id) {
-            const res = await fetch(showUrl(id), {
-                headers: {
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            });
             const modal = document.getElementById('detailModal');
             const content = document.getElementById('detailContent');
             modal.classList.add('show');
             content.innerHTML = 'Memuat detail transaksi...';
 
             try {
-                const res = await fetch(`/admin/mass-refund/${id}`);
+                const res = await fetch(showUrl(id), {
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
                 const data = await res.json();
 
                 if (!res.ok) {
-                    content.innerHTML = `<p style="color: #B91C1C;">${data.message || 'Gagal memuat data.'}</p>`;
+                    content.innerHTML = `<p style="color: #B91C1C;">${esc(data.message || 'Gagal memuat data.')}</p>`;
                     return;
                 }
 
                 const r = data.refund;
                 const ticketList = (data.tickets || [])
                     .map(t =>
-                        `<li><span class="mono-code">${t.ticket_code}</span> (${t.attendee_name}) &mdash; <strong>${t.status}</strong></li>`
+                        `<li><span class="mono-code">${esc(t.ticket_code)}</span> (${esc(t.attendee_name)}) &mdash; <strong>${esc(t.status)}</strong></li>`
                     )
                     .join('');
 
                 content.innerHTML = `
-                    <p><strong>Order Code:</strong> <span class="mono-code">${r.order_code}</span></p>
-                    <p><strong>Event:</strong> ${r.event_title}</p>
-                    <p><strong>Peserta:</strong> ${r.customer_name} (${r.customer_email})</p>
-                    <p><strong>Metode Pembayaran:</strong> ${String(r.payment_method).toUpperCase()}</p>
+                    <p><strong>Order Code:</strong> <span class="mono-code">${esc(r.order_code)}</span></p>
+                    <p><strong>Event:</strong> ${esc(r.event_title)}</p>
+                    <p><strong>Peserta:</strong> ${esc(r.customer_name)} (${esc(r.customer_email)})</p>
+                    <p><strong>Metode Pembayaran:</strong> ${esc(String(r.payment_method).toUpperCase())}</p>
                     <p><strong>Nominal Refund:</strong> Rp ${Number(r.amount).toLocaleString('id-ID')}</p>
-                    <p><strong>Status Saat Ini:</strong> ${String(r.status).toUpperCase()}</p>
+                    <p><strong>Status Saat Ini:</strong> ${esc(String(r.status).toUpperCase())}</p>
                     <div class="mivent-modal-reason">
                         <strong>Alasan Refund / Sengketa:</strong>
-                        <p style="margin-top: 4px; margin-bottom: 0;">${r.reason}</p>
+                        <p style="margin-top: 4px; margin-bottom: 0;">${esc(r.reason)}</p>
                     </div>
                     <div>
                         <strong>E-Ticket Terkait:</strong>

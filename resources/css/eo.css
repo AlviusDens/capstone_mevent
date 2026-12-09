@@ -1,8 +1,37 @@
 /* ==========================================================================
    eo.css — Event Organizer Dashboard
-   M!VENT Design System
-   Font: Instrument Sans | Primary: #38BDF8 | Dark: #0F172A | Accent Navy: #2B293D
+   M!VENT Design System (Deep Navy #2B293D · Electric Yellow #FFE047 · Royal Purple #4539B4)
+   Typography: Lalezar · Montserrat · Open Sans
    ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Lalezar&family=Montserrat:wght@500;600;700;800&family=Open+Sans:wght@400;600;700&display=swap");
+
+:root {
+    --color-navy-dark: #2b293d;
+    --color-navy-light: #383550;
+    --color-navy-hover: #1c1b29;
+    --color-bluish-grey: #2d2c3c;
+    --color-yellow: #ffe047;
+    --color-yellow-hover: #f5d328;
+    --color-purple: #4539b4;
+    --color-purple-soft: #eeecfb;
+
+    --color-white: #ffffff;
+    --color-bg-page: #f8f9fc;
+    --color-surface-muted: #f1f3f6;
+    --color-dark-grey: #5a5a5a;
+    --color-muted-grey: #8c8c9e;
+    --color-footer-muted: #a9a9b8;
+    --color-border: #e4e4ec;
+
+    --font-logo: "Lalezar", cursive;
+    --font-heading: "Montserrat", sans-serif;
+    --font-body: "Open Sans", sans-serif;
+
+    --shadow-sm: 0 2px 10px rgba(43, 41, 61, 0.06);
+    --shadow-md: 0 8px 24px rgba(43, 41, 61, 0.1);
+    --transition: all 0.25s ease;
+}
 
 /* ==========================================================================
    SECTION 1 — Global Reset & Base
@@ -14,12 +43,12 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-    font-family: "Instrument Sans", system-ui, sans-serif;
+    font-family: var(--font-body);
 }
 
 body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--color-bg-page);
+    color: var(--color-bluish-grey);
     font-size: 15px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
@@ -29,8 +58,8 @@ body {
 nav {
     display: flex;
     align-items: center;
-    background-color: #ffffff;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    background-color: var(--color-white);
+    box-shadow: 0 1px 4px rgba(43, 41, 61, 0.06);
     height: 70px;
     padding: 0 32px;
 }
@@ -45,18 +74,8 @@ ul {
 }
 
 /* ==========================================================================
-   SECTION 2 — Auth / Registration Forms
+   SECTION 2 — Shared Form Elements & Alerts
    ========================================================================== */
-
-.container {
-    max-width: 480px;
-    width: 100%;
-    background-color: #ffffff;
-    border-radius: 16px;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
-    padding: 36px;
-    margin: 60px auto;
-}
 
 .form-group {
     margin-bottom: 18px;
@@ -65,9 +84,10 @@ ul {
 }
 
 label {
+    font-family: var(--font-heading);
     font-weight: 600;
     font-size: 14px;
-    color: #374151;
+    color: var(--color-bluish-grey);
     margin-bottom: 6px;
     display: block;
 }
@@ -86,11 +106,11 @@ textarea,
 select {
     width: 100%;
     padding: 12px 16px;
-    border: 1.5px solid #e2e8f0;
+    border: 1.5px solid var(--color-border);
     border-radius: 8px;
     font-size: 14px;
-    color: #0f172a;
-    background-color: #ffffff;
+    color: var(--color-bluish-grey);
+    background-color: var(--color-white);
     transition:
         border-color 0.2s,
         box-shadow 0.2s;
@@ -110,8 +130,8 @@ input[type="tel"]:focus,
 input[type="search"]:focus,
 textarea:focus,
 select:focus {
-    border-color: #38bdf8;
-    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    border-color: var(--color-purple);
+    box-shadow: 0 0 0 3px rgba(69, 57, 180, 0.14);
 }
 
 textarea {
@@ -123,8 +143,9 @@ button,
 input[type="submit"] {
     display: block;
     width: 100%;
-    background-color: #38bdf8;
-    color: #0c4a6e;
+    background-color: var(--color-yellow);
+    color: var(--color-navy-dark);
+    font-family: var(--font-heading);
     font-weight: 700;
     font-size: 15px;
     padding: 14px;
@@ -133,14 +154,13 @@ input[type="submit"] {
     cursor: pointer;
     transition:
         background-color 0.2s,
-        transform 0.1s;
+        transform 0.15s;
     letter-spacing: 0.2px;
-    font-family: inherit;
 }
 
 button:hover,
 input[type="submit"]:hover {
-    background-color: #0ea5e9;
+    background-color: var(--color-yellow-hover);
 }
 
 button:active,
@@ -153,49 +173,21 @@ input[type="submit"]:active {
     padding: 12px 16px;
     border-radius: 8px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
     margin-bottom: 16px;
     border: 1px solid transparent;
 }
 
 .alert-success {
-    background-color: #f0fdf4;
+    background-color: #dcfce7;
     color: #166534;
-    border-color: #bbf7d0;
+    border-color: #86efac;
 }
 
-.alert-error,
-.alert-danger {
-    background-color: #fef2f2;
+.alert-error {
+    background-color: #fee2e2;
     color: #991b1b;
-    border-color: #fecaca;
-}
-
-.alert-warning {
-    background-color: #fffbeb;
-    color: #92400e;
-    border-color: #fde68a;
-}
-
-/* Status badge (pending) */
-.status {
-    display: inline-block;
-    background-color: #fef3c7;
-    color: #92400e;
-    font-weight: 700;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-size: 13px;
-}
-
-/* Info box */
-.info {
-    background-color: #f0f9ff;
-    border: 1px solid #bae6fd;
-    border-radius: 8px;
-    padding: 16px;
-    color: #0369a1;
-    font-size: 14px;
+    border-color: #fca5a5;
 }
 
 /* ==========================================================================
@@ -208,7 +200,7 @@ input[type="submit"]:active {
     left: 0;
     width: 260px;
     height: 100vh;
-    background-color: #0f172a;
+    background-color: var(--color-navy-dark);
     padding: 24px 16px;
     display: flex;
     flex-direction: column;
@@ -227,24 +219,11 @@ input[type="submit"]:active {
     padding: 0 6px;
 }
 
-.sidebar .logo {
-    font-size: 22px;
-    font-weight: 800;
-    color: #ffffff;
-    letter-spacing: -0.5px;
-    display: inline-block;
-    text-decoration: none;
-}
-
-.sidebar .logo span {
-    color: #38bdf8;
-}
-
 .sidebar-close-btn {
     display: none;
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: var(--color-footer-muted);
     cursor: pointer;
     padding: 6px;
     border-radius: 8px;
@@ -253,48 +232,17 @@ input[type="submit"]:active {
 }
 
 .sidebar-close-btn:hover {
-    color: #ffffff;
-    background-color: #1e293b;
+    color: var(--color-white);
+    background-color: var(--color-navy-light);
 }
 
 .menu-title {
-    color: #475569;
+    color: var(--color-muted-grey);
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 1px;
     margin: 18px 12px 6px;
-}
-
-.sidebar a,
-.sidebar-link {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: #94a3b8;
-    padding: 11px 14px;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 500;
-    text-decoration: none;
-    transition:
-        background-color 0.15s,
-        color 0.15s;
-    margin-bottom: 3px;
-}
-
-.sidebar a svg,
-.sidebar-link svg {
-    flex-shrink: 0;
-}
-
-.sidebar a:hover,
-.sidebar a.active,
-.sidebar-link:hover,
-.sidebar-link.active {
-    background-color: #1e293b;
-    color: #38bdf8;
-    font-weight: 600;
 }
 
 .sidebar-spacer {
@@ -305,13 +253,13 @@ input[type="submit"]:active {
 .sidebar-footer {
     margin-top: auto;
     padding-top: 16px;
-    border-top: 1px solid #1e293b;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .sidebar-logout-btn {
-    background-color: #1e293b;
-    color: #94a3b8;
-    border: 1px solid #334155;
+    background-color: var(--color-navy-light);
+    color: var(--color-border);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 10px;
     padding: 11px 14px;
     width: 100%;
@@ -325,17 +273,11 @@ input[type="submit"]:active {
     transition: all 0.2s ease;
 }
 
-.sidebar-logout-btn:hover {
-    background-color: #ef4444;
-    color: #ffffff;
-    border-color: #ef4444;
-}
-
 .sidebar-backdrop {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.65);
+    background: rgba(43, 41, 61, 0.65);
     backdrop-filter: blur(2px);
     z-index: 999;
 }
@@ -351,8 +293,8 @@ input[type="submit"]:active {
     left: 0;
     right: 0;
     height: 60px;
-    background-color: #ffffff;
-    border-bottom: 1px solid #e2e8f0;
+    background-color: var(--color-navy-dark);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     padding: 0 16px;
     align-items: center;
     justify-content: space-between;
@@ -364,7 +306,7 @@ input[type="submit"]:active {
     border: none;
     padding: 8px;
     cursor: pointer;
-    color: #0f172a;
+    color: var(--color-yellow);
     border-radius: 8px;
     display: flex;
     align-items: center;
@@ -373,25 +315,23 @@ input[type="submit"]:active {
 }
 
 .eo-hamburger:hover {
-    background-color: #f1f5f9;
+    background-color: rgba(255, 255, 255, 0.1);
 }
 
 .eo-mobile-brand {
-    font-size: 20px;
-    font-weight: 800;
-    color: #0f172a;
-    letter-spacing: -0.5px;
-}
-
-.eo-mobile-brand span {
-    color: #38bdf8;
+    font-family: var(--font-logo);
+    font-size: 26px;
+    font-weight: 400;
+    color: var(--color-yellow);
+    letter-spacing: 0.5px;
 }
 
 .eo-mobile-user {
+    font-family: var(--font-heading);
     font-size: 13px;
     font-weight: 600;
-    color: #64748b;
-    background-color: #f1f5f9;
+    color: var(--color-white);
+    background-color: rgba(255, 255, 255, 0.12);
     padding: 4px 10px;
     border-radius: 9999px;
 }
@@ -404,7 +344,7 @@ input[type="submit"]:active {
     margin-left: 260px;
     padding: 40px 48px;
     min-height: 100vh;
-    background-color: #f8fafc;
+    background-color: var(--color-bg-page);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -417,184 +357,8 @@ input[type="submit"]:active {
     max-width: 100%;
 }
 
-/* ==========================================================================
-   SECTION 5 — Topbar & Profile
-   ========================================================================== */
-
-.topbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 32px;
-}
-
-.topbar h1 {
-    font-size: 28px;
-    font-weight: 800;
-    color: #0f172a;
-    margin-bottom: 4px;
-}
-
-.topbar .subtitle {
-    color: #64748b;
-    font-size: 14px;
-}
-
-.profile {
-    background-color: #ffffff;
-    border: 1.5px solid #e2e8f0;
-    padding: 8px 18px;
-    border-radius: 24px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #0f172a;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-/* ==========================================================================
-   SECTION 6 — Stats Cards
-   ========================================================================== */
-
-.stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 20px;
-    margin-bottom: 36px;
-}
-
-.stat-card {
-    background-color: #ffffff;
-    border: 1.5px solid #e2e8f0;
-    padding: 24px;
-    border-radius: 14px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
-    transition:
-        transform 0.2s,
-        border-color 0.2s,
-        box-shadow 0.2s;
-}
-
-.stat-card:hover {
-    transform: translateY(-3px);
-    border-color: #bae6fd;
-    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.08);
-}
-
-.stat-card p {
-    color: #64748b;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    margin-bottom: 10px;
-}
-
-.stat-card h2 {
-    font-size: 30px;
-    font-weight: 800;
-    color: #0f172a;
-}
-
-/* ==========================================================================
-   SECTION 7 — Section / Panel
-   ========================================================================== */
-
-.section {
-    background-color: #ffffff;
-    border: 1.5px solid #e2e8f0;
-    padding: 28px;
-    border-radius: 16px;
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.04);
-    margin-bottom: 28px;
-}
-
-.section-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-bottom: 16px;
-    border-bottom: 1.5px solid #f1f5f9;
-    margin-bottom: 24px;
-}
-
-.section-header h2 {
-    font-size: 18px;
-    font-weight: 800;
-    color: #0f172a;
-}
-
-.section-header .btn {
-    display: inline-block;
-    background-color: #38bdf8;
-    color: #0c4a6e;
-    padding: 10px 20px;
-    border-radius: 8px;
-    font-weight: 700;
-    font-size: 14px;
-    text-decoration: none;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s;
-    width: auto;
-    letter-spacing: 0.1px;
-}
-
-.section-header .btn:hover {
-    background-color: #0ea5e9;
-}
-
-/* ==========================================================================
-   SECTION 8 — Event List
-   ========================================================================== */
-
-.event-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 18px;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 12px;
-    margin-bottom: 14px;
-    background-color: #ffffff;
-    transition: all 0.2s;
-}
-
-.event-item:hover {
-    border-color: #bae6fd;
-    box-shadow: 0 4px 16px rgba(56, 189, 248, 0.08);
-}
-
-.event-info h3 {
-    font-size: 16px;
-    font-weight: 700;
-    color: #0f172a;
-    margin-bottom: 4px;
-}
-
-.event-info p {
-    font-size: 13px;
-    color: #64748b;
-}
-
-.detail-btn {
-    color: #0284c7;
-    font-weight: 600;
-    font-size: 13px;
-    text-decoration: none;
-    transition: color 0.15s;
-    white-space: nowrap;
-}
-
-.detail-btn:hover {
-    color: #0ea5e9;
-}
-
-/* --- Status Badges --- */
-.event-status,
-.my-event-status {
+/* --- Status Badges (EO Dashboard) --- */
+.event-status {
     display: inline-block;
     padding: 6px 14px;
     border-radius: 20px;
@@ -604,30 +368,22 @@ input[type="submit"]:active {
     white-space: nowrap;
 }
 
-.event-status.status-published,
-.status-published,
-.my-event-status.status-published {
+.event-status.status-published {
     background-color: #dcfce7;
     color: #166534;
 }
 
-.event-status.status-pending,
-.status-pending,
-.my-event-status.status-pending {
+.event-status.status-pending {
     background-color: #fef3c7;
     color: #92400e;
 }
 
-.event-status.status-draft,
-.status-draft,
-.my-event-status.status-draft {
-    background-color: #f1f5f9;
-    color: #475569;
+.event-status.status-draft {
+    background-color: #f1f3f6;
+    color: #5a5a5a;
 }
 
-.event-status.status-rejected,
-.status-rejected,
-.my-event-status.status-rejected {
+.event-status.status-rejected {
     background-color: #fee2e2;
     color: #991b1b;
 }
@@ -1043,8 +799,8 @@ input[type="submit"]:active {
 }
 
 .ce-type-card.is-selected {
-    background-color: #f6fbff;
-    border: 2.5px solid #2b293d;
+    background-color: var(--color-purple-soft);
+    border: 2.5px solid var(--color-navy-dark);
 }
 
 .ce-type-card-icon {
@@ -1276,15 +1032,15 @@ input[type="submit"]:active {
 }
 
 .ce-admin-notice {
-    background-color: #f0f9ff;
-    border: 1.5px solid #bae6fd;
+    background-color: var(--color-purple-soft);
+    border: 1.5px solid rgba(69, 57, 180, 0.28);
     border-radius: 12px;
     padding: 16px 20px;
     margin-bottom: 24px;
     display: flex;
     align-items: flex-start;
     gap: 12px;
-    color: #0369a1;
+    color: var(--color-purple);
     font-size: 14px;
 }
 
@@ -1368,38 +1124,40 @@ input[type="submit"]:active {
 .form-container-wide {
     max-width: 860px;
     margin: 32px auto;
-    background-color: #ffffff;
+    background-color: var(--color-white);
     padding: 36px;
     border-radius: 16px;
-    border: 1.5px solid #e2e8f0;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+    border: 1.5px solid var(--color-border);
+    box-shadow: var(--shadow-sm);
 }
 
 .form-section-card {
-    background-color: #ffffff;
-    border: 1.5px solid #e2e8f0;
+    background-color: var(--color-white);
+    border: 1.5px solid var(--color-border);
     border-radius: 12px;
     padding: 24px;
     margin-bottom: 24px;
 }
 
 .form-section-title {
+    font-family: var(--font-heading);
     font-size: 17px;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--color-bluish-grey);
     margin-bottom: 20px;
     padding-bottom: 12px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--color-surface-muted);
 }
 
 .btn-add-ticket {
     display: block;
     width: 100%;
-    background-color: #f0f9ff;
-    color: #0369a1;
-    border: 1px dashed #bae6fd;
+    background-color: var(--color-purple-soft);
+    color: var(--color-purple);
+    border: 1.5px dashed rgba(69, 57, 180, 0.35);
     padding: 12px;
-    border-radius: 8px;
+    border-radius: 10px;
+    font-family: var(--font-heading);
     font-weight: 700;
     font-size: 14px;
     cursor: pointer;
@@ -1412,9 +1170,9 @@ input[type="submit"]:active {
 }
 
 .btn-add-ticket:hover {
-    background-color: #38bdf8;
-    color: #0c4a6e;
-    border-color: #38bdf8;
+    background-color: var(--color-yellow);
+    color: var(--color-navy-dark);
+    border-color: var(--color-yellow);
 }
 
 .btn-remove-ticket {
@@ -1424,7 +1182,7 @@ input[type="submit"]:active {
     padding: 6px 12px;
     border-radius: 6px;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
     border: none;
     transition: background-color 0.15s;
@@ -1436,8 +1194,8 @@ input[type="submit"]:active {
 }
 
 .ticket-card-item {
-    background-color: #fafafa;
-    border: 1.5px solid #e2e8f0;
+    background-color: var(--color-bg-page);
+    border: 1.5px solid var(--color-border);
     border-radius: 10px;
     padding: 20px;
     margin-bottom: 16px;
@@ -1449,13 +1207,14 @@ input[type="submit"]:active {
     align-items: center;
     margin-bottom: 16px;
     padding-bottom: 10px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--color-border);
 }
 
 .ticket-title {
+    font-family: var(--font-heading);
     font-size: 15px;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--color-bluish-grey);
 }
 
 .ticket-form-grid {
@@ -1464,415 +1223,16 @@ input[type="submit"]:active {
     gap: 16px;
 }
 
-/* ==========================================================================
-   SECTION 10 — EO Events List Page (.my-events-page)
-   ========================================================================== */
-
-.my-events-page {
-    padding: 0;
-    max-width: 1200px;
-    margin: 0 auto;
-}
-
-.my-events-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 28px;
-    gap: 16px;
-}
-
-.my-events-eyebrow {
-    display: inline-block;
-    color: #64748b;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
-    margin-bottom: 8px;
-}
-
-.my-events-header h1 {
-    font-size: 28px;
-    font-weight: 800;
-    color: #0f172a;
-    margin: 0 0 6px;
-}
-
-.my-events-header p {
-    color: #64748b;
-    font-size: 14px;
-}
-
-.my-events-btn {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 18px;
-    border-radius: 8px;
-    border: 1.5px solid transparent;
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    white-space: nowrap;
-    width: auto;
-}
-
-.my-events-btn-primary {
-    background: #38bdf8;
-    color: #0c4a6e;
-    border-color: #38bdf8;
-}
-
-.my-events-btn-primary:hover {
-    background: #0ea5e9;
-    border-color: #0ea5e9;
-}
-
-.my-events-btn-outline {
-    background: #ffffff;
-    color: #0f172a;
-    border-color: #e2e8f0;
-}
-
-.my-events-btn-outline:hover {
-    background: #f8fafc;
-    border-color: #cbd5e1;
-}
-
-.my-events-list {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.my-event-card {
-    background-color: #ffffff;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 14px;
-    padding: 22px 26px;
-    transition:
-        border-color 0.2s,
-        box-shadow 0.2s;
-}
-
-.my-event-card:hover {
-    border-color: #bae6fd;
-    box-shadow: 0 4px 16px rgba(56, 189, 248, 0.08);
-}
-
-.my-event-card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 16px;
-    margin-bottom: 20px;
-}
-
-.my-event-title-group {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-
-.my-event-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
-    background: #e0f2fe;
-    color: #0284c7;
-    font-size: 18px;
-    font-weight: 800;
-    flex-shrink: 0;
-}
-
-.my-event-title-group h2 {
-    font-size: 18px;
-    font-weight: 700;
-    color: #0f172a;
-    margin: 0 0 4px;
-}
-
-.my-event-slug {
-    font-size: 12px;
-    color: #94a3b8;
-}
-
-.my-event-info {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-    padding: 16px 0;
-    border-top: 1px solid #f1f5f9;
-    border-bottom: 1px solid #f1f5f9;
-}
-
-.my-event-info-label {
-    display: block;
-    color: #94a3b8;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    margin-bottom: 4px;
-}
-
-.my-event-info-item strong {
-    font-size: 13px;
-    color: #334155;
-    font-weight: 600;
-}
-
-.my-event-rejection {
-    margin-top: 16px;
-    padding: 14px 16px;
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    border-radius: 8px;
-}
-
-.my-event-rejection strong {
-    color: #991b1b;
-    font-size: 12px;
-}
-
-.my-event-rejection p {
-    color: #7f1d1d;
-    font-size: 13px;
-    margin: 4px 0 0;
-}
-
-.my-event-actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 18px;
-    align-items: center;
-    flex-wrap: wrap;
-}
-
-.my-events-empty {
-    padding: 60px 24px;
-    text-align: center;
-    background: #ffffff;
-    border: 1px dashed #cbd5e1;
-    border-radius: 16px;
-}
-
-.my-events-empty-icon {
-    width: 54px;
-    height: 54px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 14px;
-    background: #e0f2fe;
-    color: #0284c7;
-    font-size: 26px;
-    margin: 0 auto 16px;
-}
-
-.my-events-empty h2 {
-    color: #0f172a;
-    font-size: 20px;
-    margin-bottom: 8px;
-}
-
-.my-events-empty p {
-    color: #64748b;
-    font-size: 14px;
-    margin-bottom: 20px;
-}
-
-/* ==========================================================================
-   SECTION 11 — Detail Event EO Page
-   ========================================================================== */
-
-.detail-page-wrapper {
-    max-width: 960px;
-    margin: 0 auto;
-}
-
 .category-badge {
     display: inline-block;
-    background-color: #38bdf8;
-    color: #0c4a6e;
+    background-color: var(--color-purple-soft);
+    color: var(--color-purple);
     padding: 5px 14px;
     border-radius: 20px;
+    font-family: var(--font-heading);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.3px;
-}
-
-.btn-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background-color: #ffffff;
-    color: #0f172a;
-    border: 1.5px solid #e2e8f0;
-    padding: 9px 18px;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 14px;
-    text-decoration: none;
-    cursor: pointer;
-    transition: all 0.2s;
-    margin-bottom: 20px;
-    width: auto;
-}
-
-.btn-back:hover {
-    background-color: #0f172a;
-    color: #ffffff;
-    border-color: #0f172a;
-}
-
-.event-hero-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
-    margin-bottom: 32px;
-}
-
-.banner-wrapper {
-    width: 100%;
-    max-height: 400px;
-    overflow: hidden;
-    background: #e2e8f0;
-}
-
-.banner-img {
-    width: 100%;
-    height: 100%;
-    max-height: 400px;
-    object-fit: cover;
-    display: block;
-}
-
-.event-hero-body {
-    padding: 30px;
-}
-
-.event-title {
-    font-size: 28px;
-    font-weight: 800;
-    color: #0f172a;
-    margin-bottom: 12px;
-}
-
-.event-description {
-    color: #64748b;
-    font-size: 15px;
-    line-height: 1.7;
-    margin-bottom: 24px;
-}
-
-.event-meta-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 14px;
-    padding-top: 20px;
-    border-top: 1px dashed #e2e8f0;
-}
-
-.meta-item {
-    background-color: #f0f9ff;
-    border: 1px solid #bae6fd;
-    border-radius: 10px;
-    padding: 14px 16px;
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-}
-
-.meta-full {
-    grid-column: 1 / -1;
-}
-
-.meta-icon {
-    color: #38bdf8;
-    display: flex;
-    align-items: center;
-    padding-top: 2px;
-    flex-shrink: 0;
-}
-
-.meta-label {
-    display: block;
-    font-size: 11px;
-    font-weight: 700;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 2px;
-}
-
-.meta-value {
-    font-size: 14px;
-    font-weight: 600;
-    color: #0f172a;
-}
-
-.tickets-section {
-    margin-top: 32px;
-}
-
-.section-title {
-    font-size: 20px;
-    font-weight: 800;
-    color: #0f172a;
-    margin-bottom: 18px;
-}
-
-.tickets-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-
-.ticket-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 18px 22px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
-}
-
-.ticket-name {
-    font-size: 16px;
-    font-weight: 700;
-    color: #0f172a;
-    margin-bottom: 4px;
-}
-
-.ticket-quota {
-    font-size: 13px;
-    color: #64748b;
-}
-
-.ticket-price {
-    font-size: 18px;
-    font-weight: 800;
-    color: #0284c7;
-}
-
-.empty-tickets {
-    background: #ffffff;
-    border: 1px dashed #cbd5e1;
-    border-radius: 12px;
-    padding: 36px;
-    text-align: center;
-    color: #64748b;
 }
 
 /* ==========================================================================
@@ -1881,21 +1241,21 @@ input[type="submit"]:active {
 
 .eo-footer {
     background-color: transparent;
-    color: #94a3b8;
+    color: var(--color-muted-grey);
     text-align: center;
     padding: 32px 0 16px;
     margin-top: 48px;
     font-size: 13px;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--color-border);
 }
 
 .eo-footer a {
-    color: #38bdf8;
+    color: var(--color-purple);
     text-decoration: none;
 }
 
 .eo-footer a:hover {
-    color: #0ea5e9;
+    color: var(--color-navy-dark);
 }
 
 /* ==========================================================================
@@ -1975,29 +1335,12 @@ input[type="submit"]:active {
         grid-template-columns: 1fr;
         gap: 20px;
     }
-
-    .my-event-info {
-        grid-template-columns: 1fr;
-    }
-
-    .my-event-actions {
-        margin-top: 4px;
-    }
-
-    .stats {
-        grid-template-columns: repeat(2, 1fr);
-    }
 }
 
 /* Mobile — ≤640px */
 @media (max-width: 640px) {
     .main {
         padding: 20px 16px;
-    }
-
-    .container {
-        padding: 20px;
-        margin: 20px auto;
     }
 
     .ce-header-text h1 {
@@ -2038,47 +1381,9 @@ input[type="submit"]:active {
         width: 100%;
     }
 
-    .my-events-header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .my-events-header h1 {
-        font-size: 24px;
-    }
-
-    .topbar {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-    }
-
-    .stats {
-        grid-template-columns: 1fr;
-        gap: 14px;
-    }
-
     .form-container-wide {
         padding: 20px;
         margin: 16px auto;
-    }
-
-    .event-meta-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .my-event-card-top {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .my-event-actions {
-        flex-direction: column;
-        width: 100%;
-    }
-
-    .my-events-btn {
-        width: 100%;
     }
 }
 
@@ -2087,11 +1392,8 @@ input[type="submit"]:active {
    Aligned with design.md (Deep Navy #2B293D, Electric Yellow #FFE047, Royal Purple #4539B4)
    ========================================================================== */
 
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Open+Sans:wght@400;600;700&display=swap");
-
 .eod-dashboard {
     --eod-navy-dark: #2b293d;
-    --eod-navy-light: #383550;
     --eod-bluish-grey: #2d2c3c;
     --eod-yellow: #ffe047;
     --eod-yellow-hover: #f5d328;
@@ -2657,29 +1959,6 @@ input[type="submit"]:active {
     transform: translateY(-1px);
 }
 
-.eod-btn-navy-outline {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    padding: 10px 16px;
-    background-color: transparent;
-    color: var(--eod-white);
-    border: 1.5px solid rgba(255, 255, 255, 0.28);
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: var(--eod-transition);
-}
-
-.eod-btn-navy-outline:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    border-color: var(--eod-yellow);
-    color: var(--eod-yellow);
-}
-
 /* --- Event Saya Panel --- */
 .eod-events-header {
     display: flex;
@@ -3094,8 +2373,6 @@ input[type="submit"]:active {
    Aligned with design.md (Deep Navy #2B293D, Electric Yellow #FFE047, Lalezar Logo)
    ========================================================================== */
 
-@import url("https://fonts.googleapis.com/css2?family=Lalezar&family=Montserrat:wght@500;600;700;800&display=swap");
-
 .sidebar.eos-sidebar {
     background: linear-gradient(180deg, #2b293d 0%, #232133 100%);
     border-right: 1px solid rgba(255, 255, 255, 0.08);
@@ -3262,22 +2539,6 @@ input[type="submit"]:active {
     background-color: #ffe047;
 }
 
-/* External Link Pill */
-.eos-sidebar .eos-ext-arrow {
-    font-size: 12px;
-    font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 6px;
-    background-color: rgba(255, 255, 255, 0.08);
-    color: #a9a9b8;
-    transition: all 0.2s ease;
-}
-
-.eos-sidebar .eos-external-link:hover .eos-ext-arrow {
-    background-color: #ffe047;
-    color: #2b293d;
-}
-
 /* --- Footer & Logout Button --- */
 .eos-sidebar .eos-sidebar-footer {
     margin-top: auto;
@@ -3416,8 +2677,6 @@ input[type="submit"]:active {
    Aligned with design.md (Deep Navy #2B293D, Electric Yellow #FFE047, Royal Purple #4539B4)
    ========================================================================== */
 
-@import url("https://fonts.googleapis.com/css2?family=Lalezar&family=Montserrat:wght@500;600;700;800&family=Open+Sans:wght@400;600;700&display=swap");
-
 /* --- Standalone Register Page Wrapper --- */
 body.eoa-body {
     background-color: #f8f9fc;
@@ -3484,18 +2743,6 @@ nav.eoa-navbar {
 
 .eoa-logo-bang {
     color: #ffffff;
-}
-
-.eoa-role-pill {
-    font-family: "Montserrat", sans-serif;
-    font-size: 10.5px;
-    font-weight: 800;
-    letter-spacing: 0.9px;
-    color: #ffe047;
-    background-color: rgba(69, 57, 180, 0.55);
-    border: 1px solid rgba(255, 224, 71, 0.35);
-    padding: 4px 10px;
-    border-radius: 50px;
 }
 
 .eoa-nav-back {
@@ -4269,10 +3516,6 @@ nav.eoa-navbar {
         padding: 0 16px;
     }
 
-    .eoa-role-pill {
-        display: none;
-    }
-
     .eoa-step-label {
         font-size: 10.5px;
     }
@@ -4306,11 +3549,8 @@ nav.eoa-navbar {
    Aligned with design.md (Deep Navy #2B293D, Electric Yellow #FFE047, Royal Purple #4539B4)
    ========================================================================== */
 
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Open+Sans:wght@400;600;700&display=swap");
-
 .eor-report {
     --eor-navy-dark: #2b293d;
-    --eor-navy-light: #383550;
     --eor-bluish-grey: #2d2c3c;
     --eor-yellow: #ffe047;
     --eor-yellow-hover: #f5d328;
@@ -5144,12 +4384,9 @@ nav.eoa-navbar {
    Aligned with design.md (Deep Navy #2B293D, Electric Yellow #FFE047, Royal Purple #4539B4)
    ========================================================================== */
 
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Open+Sans:wght@400;600;700&display=swap");
-
 .eoe-page,
 .eoe-detail-wrapper {
     --eoe-navy-dark: #2b293d;
-    --eoe-navy-light: #383550;
     --eoe-bluish-grey: #2d2c3c;
     --eoe-yellow: #ffe047;
     --eoe-yellow-hover: #f5d328;
@@ -5161,7 +4398,6 @@ nav.eoa-navbar {
     --eoe-dark-grey: #5a5a5a;
     --eoe-muted-grey: #8c8c9e;
     --eoe-border: #e4e4ec;
-    --eoe-green: #287921;
     --eoe-blue: #4872c6;
     --eoe-shadow-sm: 0 2px 10px rgba(43, 41, 61, 0.06);
     --eoe-shadow-md: 0 8px 24px rgba(43, 41, 61, 0.1);
@@ -6252,28 +5488,6 @@ nav.eoa-navbar {
     flex-wrap: wrap;
 }
 
-.eoe-btn-navy {
-    background-color: var(--color-navy-dark, #2b293d);
-    color: var(--color-yellow, #ffe047);
-    border: 1.5px solid var(--color-navy-dark, #2b293d);
-    border-radius: 9px;
-    padding: 10px 18px;
-    font-family: var(--font-heading, "Montserrat", sans-serif);
-    font-size: 13.5px;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    transition: all 0.25s ease;
-}
-
-.eoe-btn-navy:hover {
-    background-color: #1c1b29;
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(43, 41, 61, 0.16);
-}
-
 .eoe-btn-ghost {
     background-color: #f1f3f6;
     color: var(--color-bluish-grey, #2d2c3c);
@@ -6285,35 +5499,11 @@ nav.eoa-navbar {
     font-weight: 700;
     cursor: pointer;
     transition: all 0.25s ease;
+    width: auto;
 }
 
 .eoe-btn-ghost:hover {
     background-color: #e4e4ec;
-}
-
-/* Flash Alerts */
-.eoe-alert {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 14px 18px;
-    border-radius: 10px;
-    margin-bottom: 18px;
-    font-family: var(--font-body, "Open Sans", sans-serif);
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.eoe-alert-success {
-    background-color: #dcfce7;
-    border: 1px solid #86efac;
-    color: #166534;
-}
-
-.eoe-alert-error {
-    background-color: #fee2e2;
-    border: 1px solid #fca5a5;
-    color: #991b1b;
 }
 
 .eoe-alert-list {
@@ -6644,5 +5834,221 @@ nav.eoa-navbar {
     .eoe-btn-delete-panitia {
         width: 100%;
         justify-content: center;
+    }
+}
+
+/* ==========================================================================
+   SECTION 20 — M!VENT EO Payout Page (.eop-*)
+   ========================================================================== */
+
+.eop-page {
+    max-width: 1120px;
+    margin: 0 auto;
+    animation: fadeIn 0.3s ease;
+}
+
+.eop-header {
+    margin-bottom: 24px;
+}
+
+.eop-eyebrow {
+    display: inline-block;
+    font-family: var(--font-heading);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--color-purple);
+    background-color: var(--color-purple-soft);
+    padding: 4px 12px;
+    border-radius: 50px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+}
+
+.eop-header h1 {
+    font-family: var(--font-heading);
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--color-bluish-grey);
+    margin-bottom: 4px;
+}
+
+.eop-header p {
+    font-size: 14.5px;
+    color: var(--color-dark-grey);
+}
+
+.eop-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.eop-stat-card {
+    background-color: var(--color-white);
+    border: 1.5px solid var(--color-border);
+    border-radius: 16px;
+    padding: 22px 24px;
+    box-shadow: var(--shadow-sm);
+}
+
+.eop-stat-label {
+    font-family: var(--font-heading);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-muted-grey);
+    margin-bottom: 8px;
+}
+
+.eop-stat-value {
+    font-family: var(--font-heading);
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--color-navy-dark);
+    font-variant-numeric: tabular-nums;
+}
+
+.eop-stat-value.is-available {
+    color: #166534;
+}
+
+.eop-card {
+    background-color: var(--color-white);
+    border: 1.5px solid var(--color-border);
+    border-radius: 16px;
+    padding: 26px 28px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
+}
+
+.eop-card-title {
+    font-family: var(--font-heading);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--color-bluish-grey);
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--color-surface-muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.eop-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.eop-saldo-hint {
+    display: block;
+    margin-top: 6px;
+    color: #166534;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.eop-btn-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: auto;
+    padding: 12px 24px;
+    background-color: var(--color-yellow);
+    color: var(--color-navy-dark);
+    font-family: var(--font-heading);
+    font-size: 14px;
+    font-weight: 800;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: var(--transition);
+}
+
+.eop-btn-submit:hover {
+    background-color: var(--color-yellow-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.eop-table-wrap {
+    overflow-x: auto;
+}
+
+.eop-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    text-align: left;
+}
+
+.eop-table th {
+    background-color: var(--color-bg-page);
+    border-bottom: 2px solid var(--color-border);
+    padding: 12px 14px;
+    font-family: var(--font-heading);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--color-dark-grey);
+}
+
+.eop-table td {
+    padding: 14px;
+    border-bottom: 1px solid var(--color-surface-muted);
+    vertical-align: middle;
+}
+
+.eop-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 700;
+    color: var(--color-navy-dark);
+}
+
+.eop-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 9999px;
+    font-family: var(--font-heading);
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.eop-badge.is-pending {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.eop-badge.is-success {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.eop-badge.is-rejected {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.eop-rejection-note {
+    font-size: 12px;
+    color: #991b1b;
+    margin-top: 5px;
+}
+
+@media (max-width: 768px) {
+    .eop-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .eop-btn-submit {
+        width: 100%;
     }
 }

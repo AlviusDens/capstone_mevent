@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Panitia;
 
 use App\Http\Controllers\Controller;
+use App\Services\TicketQrService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,6 +14,12 @@ class PanitiaScanController extends Controller
     // Menampilkan halaman utama scanner (kamera / input kode tiket)
     public function index()
     {
+        $user = Auth::user();
+        if (!$user || !in_array($user->role, ['panitia', 'organizer'], true)) {
+            return redirect()->route('panitia.login')
+                ->with('error', 'Silakan login sebagai panitia terlebih dahulu.');
+        }
+
         return view('EO.Panitia.scan');
     }
 
@@ -24,8 +31,9 @@ class PanitiaScanController extends Controller
         ]);
 
         $code = trim($request->ticket_code);
+        $verifiedOrderCode = TicketQrService::verifyPayload($code);
 
-        $ticket = DB::table('e_tickets')
+        $ticketQuery = DB::table('e_tickets')
             ->join('orders', 'e_tickets.order_id', '=', 'orders.id')
             ->join('events', 'orders.event_id', '=', 'events.id')
             ->leftJoin('order_items', 'e_tickets.order_item_id', '=', 'order_items.id')
@@ -41,12 +49,33 @@ class PanitiaScanController extends Controller
                 'events.user_id as eo_user_id',
                 'events.title as event_title',
                 DB::raw("COALESCE(ticket_types.name, '-') as ticket_type_name")
-            )
-            ->where(function ($query) use ($code) {
-                $query->where('e_tickets.ticket_code', $code)
-                    ->orWhere('e_tickets.qr_code_hash', $code);
-            })
-            ->first();
+            );
+
+        if ($verifiedOrderCode !== null) {
+            // QR email mengenkode payload order_code.hmac; pilih tiket valid berikutnya pada order tersebut
+            $ticket = (clone $ticketQuery)
+                ->where('orders.order_code', $verifiedOrderCode)
+                ->orderByRaw("CASE WHEN e_tickets.status = 'valid' THEN 0 ELSE 1 END")
+                ->orderByDesc('e_tickets.checked_in_at')
+                ->orderBy('e_tickets.id')
+                ->first();
+        } else {
+            $ticket = (clone $ticketQuery)
+                ->where(function ($query) use ($code) {
+                    $query->where('e_tickets.ticket_code', $code)
+                        ->orWhere('e_tickets.qr_code_hash', $code);
+                })
+                ->first();
+
+            if (!$ticket) {
+                $ticket = (clone $ticketQuery)
+                    ->where('orders.order_code', $code)
+                    ->orderByRaw("CASE WHEN e_tickets.status = 'valid' THEN 0 ELSE 1 END")
+                    ->orderByDesc('e_tickets.checked_in_at')
+                    ->orderBy('e_tickets.id')
+                    ->first();
+            }
+        }
 
         if (!$ticket) {
             return response()->json([

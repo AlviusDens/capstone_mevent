@@ -68,7 +68,7 @@ class MassRefundDisputeController extends Controller
 
         $logs = $this->getRecentApiLogs(10);
 
-        return view('admin.mass-refund.index', compact('items', 'eligiblePaidOrders', 'logs'));
+        return view('Admin.mass-refund.index', compact('items', 'eligiblePaidOrders', 'logs'));
     }
 
     public function show(int $id)
@@ -250,7 +250,7 @@ class MassRefundDisputeController extends Controller
                 $trx->order_code,
                 $refundKey,
                 $trx->amount,
-                $validated['admin_note'] ?: null,
+                $validated['admin_note'] ?: ($trx->reason ?? 'Refund oleh Admin'),
             );
 
             $this->writeApiAuditLog([

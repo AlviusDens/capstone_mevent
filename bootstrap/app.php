@@ -16,6 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias(['admin' => \App\Http\Middleware\EnsureAdmin::class]);
         $middleware->validateCsrfTokens(except: ['midtrans/callback']);
+        $middleware->redirectGuestsTo(fn(Request $request) => match (true) {
+            $request->is('panitia*') => route('panitia.login'),
+            $request->is('admin*') => route('admin.login'),
+            default => route('eo.login'),
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

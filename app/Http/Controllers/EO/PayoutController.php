@@ -15,7 +15,7 @@ class PayoutController extends Controller
     {
         $userId = session('eo_user_id');
 
-        if (!$userId) {
+        if (!session('eo_login') || !$userId) {
             return redirect()->route('eo.login')->with('error', 'Sesi login habis, silahkan login ulang.');
         }
 
@@ -73,7 +73,7 @@ class PayoutController extends Controller
 
         $userId = session('eo_user_id');
 
-        if (!$userId) {
+        if (!session('eo_login') || !$userId) {
             return redirect()->route('eo.login')->with('error', 'Sesi login habis, silahkan login ulang.');
         }
 

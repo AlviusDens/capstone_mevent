@@ -6,7 +6,6 @@
 
 :root {
     --color-navy-dark: #2b293d;
-    --color-navy-light: #383550;
     --color-bluish-grey: #2d2c3c;
     --color-yellow: #ffe047;
     --color-yellow-hover: #f5d328;
@@ -303,27 +302,6 @@ nav.scrolled {
     max-width: 1020px;
     margin: 0 auto;
     text-align: center;
-}
-
-.hero-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: var(--color-yellow);
-    padding: 6px 16px;
-    border-radius: 50px;
-    font-size: 13px;
-    font-weight: 600;
-    margin-bottom: 20px;
-}
-
-.hero-eyebrow-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: var(--color-yellow);
 }
 
 .hero-content h1 {

@@ -13,8 +13,11 @@ class PanitiaDashboardController extends Controller
      */
     public function index()
     {
-        // Anda bisa menambahkan logika lain di sini nanti,
-        // misalnya mengambil data jumlah tiket yang sudah di-scan oleh panitia ini.
+        $user = Auth::user();
+        if (!$user || $user->role !== 'panitia') {
+            return redirect()->route('panitia.login')
+                ->with('error', 'Silakan login sebagai panitia terlebih dahulu.');
+        }
 
         return view('EO.Panitia.dashboard');
     }

@@ -510,31 +510,6 @@
 
                     openMidtransSnap(activeOrder);
 
-                    window.snap.pay(result.snap_token, {
-                        onSuccess: function() {
-                            alert('Pembayaran berhasil!');
-                            window.location.href = '/orders/' + result.order_code +
-                                '/ticket';
-                        },
-                        onPending: function() {
-                            alert(
-                                'Silakan selesaikan pembayaran Anda sesuai instruksi Midtrans.'
-                            );
-                            window.location.href = '/orders/' + result.order_code +
-                                '/ticket';
-                        },
-                        onError: function() {
-                            alert('Pembayaran gagal!');
-                            submitButton.disabled = false;
-                            submitLabel.textContent = 'Pay Now';
-                        },
-                        onClose: function() {
-                            alert('Pop-up pembayaran ditutup sebelum transaksi selesai.');
-                            submitButton.disabled = false;
-                            submitLabel.textContent = 'Pay Now';
-                        }
-                    });
-
                 } catch (error) {
                     console.error(error);
                     alert('Terjadi kesalahan jaringan.');

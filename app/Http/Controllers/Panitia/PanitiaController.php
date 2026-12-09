@@ -12,7 +12,7 @@ class PanitiaController extends Controller
     {
         $eoId = session('eo_user_id');
 
-        if (!$eoId) {
+        if (!session('eo_login') || !$eoId) {
             return redirect()->route('eo.login')
                 ->with('error', 'Sesi login EO telah berakhir, silakan login ulang.');
         }
@@ -33,7 +33,7 @@ class PanitiaController extends Controller
     {
         $eoId = session('eo_user_id');
 
-        if (!$eoId) {
+        if (!session('eo_login') || !$eoId) {
             return redirect()->route('eo.login')
                 ->with('error', 'Sesi login EO telah berakhir, silakan login ulang.');
         }

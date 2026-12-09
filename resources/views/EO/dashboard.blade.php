@@ -425,6 +425,15 @@ $topSalesEvents = $eventCollection->sortByDesc(fn($e) => (int) ($e->tiket_terjua
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.eod-progress-fill[data-width], .eod-mini-fill[data-width]').forEach(function(bar) {
+            const width = Number(bar.getAttribute('data-width')) || 0;
+            const color = bar.getAttribute('data-color');
+            bar.style.width = Math.max(0, Math.min(100, width)) + '%';
+            if (color) {
+                bar.style.backgroundColor = color;
+            }
+        });
+
         const searchInput = document.getElementById('eodEventSearch');
         const filterButtons = document.querySelectorAll('.eod-filter-pill');
         const eventCards = document.querySelectorAll('.eod-event-card');
