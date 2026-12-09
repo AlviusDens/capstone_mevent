@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\AdminKycController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminEventVerificationController;
 use App\Http\Controllers\Admin\AdminPayoutController;
+use App\Http\Controllers\Admin\MassRefundDisputeController;
 
 // Payment & Checkout Controllers
 use App\Http\Controllers\PaymentController;
@@ -49,7 +50,7 @@ Route::middleware(['guest'])->group(function () {
     Route::get('/daftar-eo/pending', [EOKycController::class, 'pending'])->name('eo.pending');
 });
 
-// EO ROUTES (DASHBOARD, EVENT, LAPORAN & KELOLA PANITIA)
+// EO ROUTES
 Route::group([], function () {
     Route::get('/eo/dashboard', [EODashboardController::class, 'dashboard'])->name('eo.dashboard');
 
@@ -99,7 +100,7 @@ Route::middleware(['guest'])->group(function () {
     Route::post('/admin/authenticate', [AdminAuthController::class, 'authenticate'])->name('admin.authenticate');
 });
 
-Route::group([], function () {
+Route::middleware('admin')->group(function () {
     Route::get('/admin/dashboard', [AdminDashboardController::class, 'dashboard'])->name('admin.dashboard');
 
     Route::get('/admin/kyc', [AdminKycController::class, 'index'])->name('admin.kyc.index');
@@ -119,6 +120,12 @@ Route::group([], function () {
     Route::post('/admin/payout/{id}/approve', [AdminPayoutController::class, 'approve'])->name('admin.payout.approve');
     Route::post('/admin/payout/{id}/reject', [AdminPayoutController::class, 'reject'])->name('admin.payout.reject');
 
+    // Rute Mass Refund & Sengketa
+    Route::get('/admin/mass-refund', [MassRefundDisputeController::class, 'index'])->name('admin.mass-refund.index');
+    Route::get('/admin/mass-refund/{id}', [MassRefundDisputeController::class, 'show'])->whereNumber('id')->name('admin.mass-refund.show');
+    Route::post('/admin/mass-refund/queue', [MassRefundDisputeController::class, 'queueFromOrder'])->name('admin.mass-refund.queue');
+    Route::post('/admin/mass-refund/execute', [MassRefundDisputeController::class, 'execute'])->name('admin.mass-refund.execute');
+
     Route::post('/admin/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
 });
 
@@ -127,12 +134,6 @@ Route::group([], function () {
     Route::get('/events/{slug}/checkout', [CheckoutController::class, 'show'])->name('checkout.show');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 
-    Route::post('/checkout/process', [PaymentController::class, 'store'])->name('payment.process');
     Route::post('/midtrans/callback', [PaymentController::class, 'callback'])->name('midtrans.callback');
     Route::get('/orders/{orderCode}/ticket', [PaymentController::class, 'showTicket'])->name('orders.ticket');
-});
-
-Route::middleware(['auth'])->group(function () {
-    Route::get('/payment/checkout', [PaymentController::class, 'checkout'])->name('checkout');
-    Route::get('/payment/finish', [PaymentController::class, 'finish'])->name('payment.finish');
 });

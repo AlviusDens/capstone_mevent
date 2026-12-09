@@ -16,7 +16,7 @@ class AdminAuthController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
-        return view('admin.login');
+        return view('Admin.login');
     }
 
     // Memproses login admin
