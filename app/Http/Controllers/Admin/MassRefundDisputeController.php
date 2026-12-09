@@ -250,7 +250,7 @@ class MassRefundDisputeController extends Controller
                 $trx->order_code,
                 $refundKey,
                 $trx->amount,
-                $validated['admin_note'] ?: $trx->reason
+                $validated['admin_note'] ?: null,
             );
 
             $this->writeApiAuditLog([

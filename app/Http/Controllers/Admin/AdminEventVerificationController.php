@@ -30,7 +30,7 @@ class AdminEventVerificationController extends Controller
         $events = AdminEventModeration::getPendingEvents();
 
         return view(
-            'admin.event-verification.index',
+            'Admin.Event-verification.index',
             compact('events')
         );
     }
@@ -51,7 +51,7 @@ class AdminEventVerificationController extends Controller
         $tickets = AdminEventModeration::getTicketTypes($id);
 
         return view(
-            'admin.event-verification.show',
+            'Admin.Event-verification.show',
             compact('event', 'tickets')
         );
     }

@@ -11,16 +11,8 @@ use Midtrans\Config;
 use Midtrans\Notification;
 use Throwable;
 
-/**
- * Catatan: method store() lama (flow "MIVENT-...") sudah dihapus.
- * Pembuatan order sekarang hanya lewat CheckoutController::store().
- */
 class PaymentController extends Controller
 {
-    /**
-     * Webhook notifikasi dari Midtrans (POST /midtrans/callback).
-     * Pastikan route ini dikecualikan dari CSRF (bootstrap/app.php).
-     */
     public function callback(Request $request)
     {
         Config::$serverKey    = (string) config('midtrans.server_key');
@@ -51,10 +43,7 @@ class PaymentController extends Controller
         return response()->json(['message' => 'OK']);
     }
 
-    /**
-     * Halaman tiket. Jika order masih pending, sinkronkan status ke Midtrans
-     * (berguna saat webhook belum sampai, mis. di localhost).
-     */
+
     public function showTicket($orderCode)
     {
         $order = DB::table('orders')
@@ -93,10 +82,6 @@ class PaymentController extends Controller
         return view('ticket_success', compact('order', 'items', 'e_tickets'));
     }
 
-    /**
-     * Satu-satunya tempat yang mengubah status order berdasarkan status Midtrans.
-     * Dipakai oleh webhook dan showTicket. Idempoten (aman dipanggil berulang).
-     */
     private function applyMidtransStatus(object $order, array $p): void
     {
         $status = (string) ($p['transaction_status'] ?? '');
@@ -151,9 +136,8 @@ class PaymentController extends Controller
                         ]);
                     }
 
-                    $sendEmail = true; // hanya pada transisi pending -> paid
+                    $sendEmail = true;
                 } elseif ($o->status === 'paid') {
-                    // Sinkron data (mis. capture -> settlement), tanpa efek samping lain
                     $savePayment(['status' => 'paid']);
                 }
                 return;
@@ -178,7 +162,6 @@ class PaymentController extends Controller
                 return;
             }
 
-            // ----- Pending: simpan payment_type lebih awal -----
             if ($status === 'pending') {
                 if ($o->status === 'pending') {
                     $savePayment(['status' => 'pending']);
@@ -186,8 +169,6 @@ class PaymentController extends Controller
                 return;
             }
 
-            // ----- refund / partial_refund / chargeback -----
-            // Status refund dikelola MassRefundDisputeController. Di sini hanya catat respons terakhir.
             if ($paymentExists) {
                 DB::table('payments')->where('order_id', $o->id)
                     ->update(['raw_response' => $payment['raw_response'], 'updated_at' => now()]);

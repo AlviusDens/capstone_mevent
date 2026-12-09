@@ -13,7 +13,7 @@ class PanitiaScanController extends Controller
     // Menampilkan halaman utama scanner (kamera / input kode tiket)
     public function index()
     {
-        return view('eo.panitia.scan');
+        return view('EO.Panitia.scan');
     }
 
     // Memproses hasil scan QR code atau input kode tiket

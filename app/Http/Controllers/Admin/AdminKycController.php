@@ -45,9 +45,9 @@ class AdminKycController extends Controller
             ->orderByDesc('users.id')
             ->get();
 
-        return view('admin.kyc.index', compact('profiles', 'status', 'counts', 'incompleteOrganizers'));
+        return view('Admin.kyc.index', compact('profiles', 'status', 'counts', 'incompleteOrganizers'));
     }
-    
+
     public function show(int $id)
     {
         if (!session('admin_login')) {
@@ -58,7 +58,7 @@ class AdminKycController extends Controller
 
         abort_if(!$profile, 404, 'Profil KYC tidak ditemukan.');
 
-        return view('admin.kyc.show', compact('profile'));
+        return view('Admin.kyc.show', compact('profile'));
     }
 
     public function document(int $id, string $type)

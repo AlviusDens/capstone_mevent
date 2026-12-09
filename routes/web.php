@@ -50,7 +50,7 @@ Route::middleware(['guest'])->group(function () {
     Route::get('/daftar-eo/pending', [EOKycController::class, 'pending'])->name('eo.pending');
 });
 
-// EO ROUTES (DASHBOARD, EVENT, LAPORAN & KELOLA PANITIA)
+// EO ROUTES
 Route::group([], function () {
     Route::get('/eo/dashboard', [EODashboardController::class, 'dashboard'])->name('eo.dashboard');
 

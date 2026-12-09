@@ -67,7 +67,6 @@ class CheckoutController extends Controller
             ], 200);
         }
 
-        DB::beginTransaction();
         try {
             // ===== 1. Buat order + reservasi stok + e-ticket (status pending) =====
             ['order' => $order, 'midtrans_items' => $midtransItems] = DB::transaction(function () use ($validated) {
