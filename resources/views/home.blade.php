@@ -130,9 +130,7 @@
         if (!empty($event->banner_image)) {
         $imagePath = \Illuminate\Support\Str::startsWith($event->banner_image, ['http://', 'https://'])
         ? $event->banner_image
-        : asset('storage/' . $event->banner_image);
-        } elseif (!empty($event->foto)) {
-        $imagePath = asset('assets/img/events/' . $event->foto);
+        : asset('storage/' . ltrim($event->banner_image, '/'));
         }
 
         $categoryName = $event->category->name
@@ -303,7 +301,7 @@
             <a href="mailto:lapor@mivent.id?subject=Laporan%20Event%20Bermasalah%20-%20%5BKode%20Order%5D&body=Halo%20Tim%20M!VENT%2C%0A%0ASaya%20ingin%20melaporkan%20event%20bermasalah%3A%0A-%20Kode%20Order%20%3A%20ORD-XXXXXXXXXXXX%0A-%20Email%20Pembeli%20%3A%20%0A-%20Nama%20Event%20%3A%20%0A-%20Kendala%20%3A%20(Event%20Fiktif%20%2F%20Dibatalkan%20Mendadak)%0A-%20Kronologi%20%3A%20%0A%0ATerima%20kasih."
                 class="report-email-link"
                 id="officialReportEmail">
-                lapor@mivent.id
+                reyhancatur@gmail.com
             </a>
             <div class="report-email-actions">
                 <button type="button" class="btn-report-copy" onclick="copyReportEmail(this)">
