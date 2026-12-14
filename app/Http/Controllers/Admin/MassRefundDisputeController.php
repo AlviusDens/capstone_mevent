@@ -11,255 +11,304 @@ use Throwable;
 
 class MassRefundDisputeController extends Controller
 {
-    private const STATUS_FILTERS = ['requested', 'disputed', 'processing', 'refunded', 'failed', 'rejected'];
+    /** Metode pembayaran yang mendukung auto-refund via API Midtrans */
+    private const API_REFUNDABLE_METHODS = [
+        'credit_card',
+        'gopay',
+        'shopeepay',
+        'qris',
+        'kredivo',
+        'akulaku',
+    ];
 
     public function index(Request $request)
     {
-        $query = DB::table('refunds')
-            ->join('orders', 'refunds.order_id', '=', 'orders.id')
-            ->join('events', 'refunds.event_id', '=', 'events.id')
-            ->leftJoin('payments', 'orders.id', '=', 'payments.order_id')
+        $query = DB::table('events')
+            ->join('users as eo', 'events.user_id', '=', 'eo.id')
+            ->leftJoin('organizer_profiles', 'eo.id', '=', 'organizer_profiles.user_id')
+            // Event yang telah terjadi
+            ->where('events.start_time', '<=', now())
+            ->whereIn('events.status', ['published', 'cancelled'])
+            // Masih memiliki transaksi paid yang belum di-refund
+            ->whereExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('orders')
+                    ->whereColumn('orders.event_id', 'events.id')
+                    ->where('orders.status', 'paid');
+            })
+            // Dana event belum dicairkan (payout belum approved/completed/transferred)
+            ->whereNotExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('payouts')
+                    ->whereColumn('payouts.event_id', 'events.id')
+                    ->whereIn('payouts.status', ['approved', 'completed', 'transferred']);
+            })
             ->select(
-                'refunds.id',
-                'refunds.order_id',
-                'refunds.event_id',
-                'refunds.type',
-                'refunds.amount',
-                'refunds.reason',
-                'refunds.status',
-                'refunds.gateway_refund_id',
-                'refunds.created_at',
-                'refunds.updated_at',
-                'orders.order_code',
-                'orders.customer_name',
-                'orders.customer_email',
-                'orders.grand_total',
-                'orders.status as order_status',
-                'events.title as event_title',
-                DB::raw("COALESCE(payments.payment_method, orders.payment_method, 'unknown') as payment_method")
+                'events.id',
+                'events.title',
+                'events.venue_name',
+                'events.city',
+                'events.start_time',
+                'events.end_time',
+                'events.status',
+                'eo.name as eo_name',
+                'eo.email as eo_email',
+                DB::raw('COALESCE(organizer_profiles.organization_name, eo.name) as organization_name'),
+                DB::raw("(SELECT COUNT(*) FROM orders WHERE orders.event_id = events.id AND orders.status = 'paid') as total_paid_orders"),
+                DB::raw("(SELECT COALESCE(SUM(orders.grand_total), 0) FROM orders WHERE orders.event_id = events.id AND orders.status = 'paid') as total_paid_amount"),
+                DB::raw("(SELECT COUNT(*) FROM e_tickets INNER JOIN orders ON e_tickets.order_id = orders.id WHERE orders.event_id = events.id AND orders.status = 'paid') as total_tickets_sold"),
+                DB::raw("(SELECT COUNT(*) FROM e_tickets INNER JOIN orders ON e_tickets.order_id = orders.id WHERE orders.event_id = events.id AND orders.status = 'paid' AND e_tickets.status = 'used') as total_checked_in")
             )
-            ->orderByRaw("CASE WHEN refunds.status IN ('requested', 'disputed') THEN 0 ELSE 1 END")
-            ->orderByDesc('refunds.created_at');
+            ->orderByDesc('events.start_time');
 
-        if ($request->filled('category')) {
-            $query->where('refunds.type', $request->category === 'dispute' ? 'dispute' : 'refund');
+        if ($request->filled('search')) {
+            $kw = '%' . trim($request->search) . '%';
+            $query->where(function ($q) use ($kw) {
+                $q->where('events.title', 'like', $kw)
+                    ->orWhere('eo.name', 'like', $kw)
+                    ->orWhere('organizer_profiles.organization_name', 'like', $kw);
+            });
         }
 
-        if ($request->filled('status') && in_array($request->status, self::STATUS_FILTERS, true)) {
-            $query->where('refunds.status', $request->status);
-        }
-
-        $items = $query->paginate(15)->withQueryString();
-
-        $eligiblePaidOrders = DB::table('orders')
-            ->join('events', 'orders.event_id', '=', 'events.id')
-            ->leftJoin('refunds', 'orders.id', '=', 'refunds.order_id')
-            ->where('orders.status', 'paid')
-            ->whereNull('refunds.id')
-            ->select(
-                'orders.id',
-                'orders.order_code',
-                'orders.customer_name',
-                'orders.grand_total',
-                'events.title as event_title'
-            )
-            ->orderByDesc('orders.id')
-            ->get();
-
+        $eligibleEvents = $query->paginate(15)->withQueryString();
         $logs = $this->getRecentApiLogs(10);
 
-        return view('Admin.mass-refund.index', compact('items', 'eligiblePaidOrders', 'logs'));
+        return view('Admin.mass-refund.index', compact('eligibleEvents', 'logs'));
     }
 
-    public function show(int $id)
+    public function show(int $eventId)
     {
-        $item = DB::table('refunds')
-            ->join('orders', 'refunds.order_id', '=', 'orders.id')
-            ->join('events', 'refunds.event_id', '=', 'events.id')
-            ->leftJoin('payments', 'orders.id', '=', 'payments.order_id')
-            ->where('refunds.id', $id)
+        $event = DB::table('events')
+            ->join('users as eo', 'events.user_id', '=', 'eo.id')
+            ->leftJoin('organizer_profiles', 'eo.id', '=', 'organizer_profiles.user_id')
+            ->where('events.id', $eventId)
             ->select(
-                'refunds.id',
-                'refunds.type',
-                'refunds.amount',
-                'refunds.reason',
-                'refunds.status',
-                'refunds.admin_note',
-                'refunds.gateway_refund_id',
-                'refunds.order_id',
-                'orders.order_code',
-                'orders.customer_name',
-                'orders.customer_email',
-                'orders.customer_phone',
-                'orders.grand_total',
-                'orders.status as order_status',
-                'events.title as event_title',
+                'events.id',
+                'events.title',
                 'events.venue_name',
+                'events.city',
                 'events.start_time',
-                'payments.transaction_id as pg_transaction_id',
-                DB::raw("COALESCE(payments.payment_method, orders.payment_method, 'unknown') as payment_method")
+                'events.end_time',
+                'events.status',
+                'eo.name as eo_name',
+                'eo.email as eo_email',
+                DB::raw('COALESCE(organizer_profiles.organization_name, eo.name) as organization_name')
             )
             ->first();
 
-        if (!$item) {
-            return response()->json(['message' => 'Data refund/sengketa tidak ditemukan.'], 404);
+        if (!$event) {
+            return response()->json(['message' => 'Event tidak ditemukan.'], 404);
         }
 
-        $tickets = DB::table('e_tickets')
-            ->where('order_id', $item->order_id)
-            ->select('ticket_code', 'attendee_name', 'status', 'checked_in_at')
+        // 1. Jumlah Penjualan Tiket (Breakdown per Jenis Tiket)
+        $ticketBreakdown = DB::table('ticket_types')
+            ->leftJoin('order_items', 'ticket_types.id', '=', 'order_items.ticket_type_id')
+            ->leftJoin('orders', function ($join) {
+                $join->on('order_items.order_id', '=', 'orders.id')
+                    ->where('orders.status', '=', 'paid');
+            })
+            ->where('ticket_types.event_id', $eventId)
+            ->groupBy('ticket_types.id', 'ticket_types.name', 'ticket_types.price', 'ticket_types.quota')
+            ->select(
+                'ticket_types.id',
+                'ticket_types.name',
+                'ticket_types.price',
+                'ticket_types.quota',
+                DB::raw('COALESCE(SUM(CASE WHEN orders.id IS NOT NULL THEN order_items.quantity ELSE 0 END), 0) as sold_qty'),
+                DB::raw('COALESCE(SUM(CASE WHEN orders.id IS NOT NULL THEN order_items.subtotal ELSE 0 END), 0) as total_revenue')
+            )
+            ->orderBy('ticket_types.price')
+            ->get();
+
+        $totalTicketsSold = (int) $ticketBreakdown->sum('sold_qty');
+        $totalTicketRevenue = (float) $ticketBreakdown->sum('total_revenue');
+
+        // 2. Jumlah Peserta (Data e_tickets dari order paid)
+        $attendeeStats = DB::table('e_tickets')
+            ->join('orders', 'e_tickets.order_id', '=', 'orders.id')
+            ->where('orders.event_id', $eventId)
+            ->where('orders.status', 'paid')
+            ->selectRaw("
+                COUNT(e_tickets.id) as total_participants,
+                SUM(CASE WHEN e_tickets.status = 'used' THEN 1 ELSE 0 END) as checked_in_count,
+                SUM(CASE WHEN e_tickets.status = 'valid' THEN 1 ELSE 0 END) as not_checked_in_count
+            ")
+            ->first();
+
+        $totalParticipants = (int) ($attendeeStats->total_participants ?? 0);
+        $checkedInCount    = (int) ($attendeeStats->checked_in_count ?? 0);
+        $notCheckedInCount = (int) ($attendeeStats->not_checked_in_count ?? 0);
+
+        // 3. Rekap Metode Pembayaran
+        $paymentMethods = DB::table('orders')
+            ->leftJoin('payments', 'orders.id', '=', 'payments.order_id')
+            ->where('orders.event_id', $eventId)
+            ->where('orders.status', 'paid')
+            ->groupBy(DB::raw("COALESCE(payments.payment_method, orders.payment_method, 'unknown')"))
+            ->select(
+                DB::raw("COALESCE(payments.payment_method, orders.payment_method, 'unknown') as payment_method"),
+                DB::raw('COUNT(orders.id) as total_orders'),
+                DB::raw('COALESCE(SUM(orders.grand_total), 0) as total_amount')
+            )
+            ->orderByDesc('total_amount')
+            ->get()
+            ->map(function ($row) {
+                $row->api_refundable = in_array(strtolower((string) $row->payment_method), self::API_REFUNDABLE_METHODS, true);
+                return $row;
+            });
+
+        // 4. Jumlah Penjualan per Email
+        $salesByEmail = DB::table('orders')
+            ->where('orders.event_id', $eventId)
+            ->where('orders.status', 'paid')
+            ->groupBy('orders.customer_email')
+            ->select(
+                'orders.customer_email',
+                DB::raw('MAX(orders.customer_name) as customer_name'),
+                DB::raw('MAX(orders.customer_phone) as customer_phone'),
+                DB::raw('COUNT(orders.id) as total_orders'),
+                DB::raw('COALESCE(SUM(orders.grand_total), 0) as total_amount'),
+                DB::raw("(SELECT COALESCE(SUM(oi.quantity), 0)
+                          FROM order_items oi
+                          INNER JOIN orders o2 ON oi.order_id = o2.id
+                          WHERE o2.event_id = {$eventId}
+                            AND o2.status = 'paid'
+                            AND o2.customer_email = orders.customer_email) as total_tickets")
+            )
+            ->orderByDesc('total_amount')
             ->get();
 
         return response()->json([
-            'refund'  => $item,
-            'tickets' => $tickets,
+            'event' => $event,
+            'ticket_summary' => [
+                'total_sold'    => $totalTicketsSold,
+                'total_revenue' => $totalTicketRevenue,
+                'breakdown'     => $ticketBreakdown,
+            ],
+            'participant_summary' => [
+                'total_participants'   => $totalParticipants,
+                'checked_in_count'     => $checkedInCount,
+                'not_checked_in_count' => $notCheckedInCount,
+                'checkin_percentage'   => $totalParticipants > 0
+                    ? round(($checkedInCount / $totalParticipants) * 100, 1)
+                    : 0,
+            ],
+            'payment_methods' => $paymentMethods,
+            'sales_by_email'  => $salesByEmail,
         ]);
     }
 
-    public function queueFromOrder(Request $request)
-    {
-        $validated = $request->validate([
-            'order_id' => ['required', 'integer', 'exists:orders,id'],
-            'type'     => ['required', 'in:requested,disputed'],
-            'reason'   => ['required', 'string', 'max:500'],
-        ]);
-
-        $order = DB::table('orders')->where('id', $validated['order_id'])->first();
-
-        if (!$order || $order->status !== 'paid') {
-            return back()->withErrors(['order_id' => 'Hanya order berstatus paid yang dapat diajukan refund/sengketa.']);
-        }
-
-        if (DB::table('refunds')->where('order_id', $order->id)->exists()) {
-            return back()->withErrors(['order_id' => "Order {$order->order_code} sudah ada di daftar antrean."]);
-        }
-
-        try {
-            DB::table('refunds')->insert([
-                'order_id'   => $order->id,
-                'event_id'   => $order->event_id,
-                'type'       => $validated['type'] === 'disputed' ? 'dispute' : 'refund',
-                'amount'     => $order->grand_total,
-                'reason'     => $validated['reason'],
-                'status'     => $validated['type'],
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        } catch (Throwable $e) {
-            // unique(order_id) menangkap kasus dua admin memasukkan order yang sama bersamaan
-            return back()->withErrors(['order_id' => "Order {$order->order_code} sudah ada di daftar antrean."]);
-        }
-
-        return redirect()
-            ->route('admin.mass-refund.index')
-            ->with('status_message', "Order {$order->order_code} berhasil ditambahkan ke antrean.");
-    }
-
+    /**
+     * Eksekusi Mass Refund untuk seluruh order 'paid' pada satu event.
+     */
     public function execute(Request $request, MidtransRefundService $midtrans)
     {
         $validated = $request->validate([
-            'selected_ids'   => ['required', 'array', 'min:1', 'max:10'],
-            'selected_ids.*' => ['integer', 'distinct'],
-            'decision'       => ['required', 'in:approve_refund,reject_dispute'],
-            'admin_note'     => ['nullable', 'string', 'max:250'],
+            'event_id' => ['required', 'integer', 'exists:events,id'],
+            'reason'   => ['required', 'string', 'max:250'],
+        ], [
+            'reason.required' => 'Alasan Mass Refund wajib diisi (misal: Event fiktif / dibatalkan mendadak).',
         ]);
 
         set_time_limit(180);
         $adminId = $this->resolveAdminId();
-        $results = ['success' => [], 'failed' => []];
-        $fail = function (string $code, string $why) use (&$results) {
-            $results['failed'][] = ['order_code' => $code, 'reason' => $why];
-        };
+        $eventId = (int) $validated['event_id'];
+        $reason  = trim($validated['reason']);
 
-        foreach ($validated['selected_ids'] as $id) {
-            $trx = DB::table('refunds')
-                ->join('orders', 'refunds.order_id', '=', 'orders.id')
-                ->where('refunds.id', $id)
-                ->select('refunds.*', 'orders.order_code', 'orders.status as order_status')
-                ->first();
+        $event = DB::table('events')->where('id', $eventId)->first();
+        if (!$event) {
+            return back()->withErrors(['event_id' => 'Event tidak ditemukan.']);
+        }
 
-            if (!$trx) {
-                $fail("ID #{$id}", 'Data tidak ditemukan.');
-                continue;
-            }
+        // Pastikan dana event belum dicairkan ke EO
+        $alreadyPaidOut = DB::table('payouts')
+            ->where('event_id', $eventId)
+            ->whereIn('status', ['approved', 'completed', 'transferred'])
+            ->exists();
 
-            $prev = $trx->status;
-            if (!in_array($prev, ['requested', 'disputed', 'failed'], true)) {
-                $fail($trx->order_code, "Status '{$prev}' tidak dapat diproses.");
-                continue;
-            }
+        if ($alreadyPaidOut) {
+            return back()->withErrors(['event_id' => 'Mass Refund ditolak: Dana event ini sudah dicairkan (payout) ke EO.']);
+        }
 
-            // Klaim atomik: hanya satu proses yang bisa mengambil baris ini
-            $claimed = DB::table('refunds')->where('id', $id)->where('status', $prev)
-                ->update(['status' => 'processing', 'updated_at' => now()]);
-            if (!$claimed) {
-                $fail($trx->order_code, 'Sedang diproses oleh admin lain.');
-                continue;
-            }
+        $paidOrders = DB::table('orders')
+            ->where('event_id', $eventId)
+            ->where('status', 'paid')
+            ->orderBy('id')
+            ->get();
 
-            $revert = fn() => DB::table('refunds')->where('id', $id)
-                ->update(['status' => $prev, 'updated_at' => now()]);
+        if ($paidOrders->isEmpty()) {
+            return back()->withErrors(['event_id' => 'Tidak ada transaksi lunas (paid) yang tersisa untuk di-refund pada event ini.']);
+        }
 
-            // ===== TOLAK =====
-            if ($validated['decision'] === 'reject_dispute') {
-                $note = $validated['admin_note'] ?: 'Pengajuan ditolak oleh Admin';
-                DB::table('refunds')->where('id', $id)->update([
-                    'status'       => 'rejected',
-                    'admin_note'   => $note,
-                    'processed_by' => $adminId,
-                    'processed_at' => now(),
-                    'updated_at'   => now(),
+        // Batalkan event agar tidak bisa dibeli lagi & tolak pengajuan payout yang masih pending
+        DB::transaction(function () use ($eventId, $reason, $adminId) {
+            DB::table('events')->where('id', $eventId)->update([
+                'status'           => 'cancelled',
+                'rejection_reason' => 'Mass Refund: ' . $reason,
+                'updated_at'       => now(),
+            ]);
+
+            DB::table('payouts')
+                ->where('event_id', $eventId)
+                ->where('status', 'pending')
+                ->update([
+                    'status'           => 'rejected',
+                    'rejection_reason' => 'Ditolak otomatis karena event menjalani Mass Refund: ' . $reason,
+                    'processed_by'     => $adminId,
+                    'processed_at'     => now(),
+                    'updated_at'       => now(),
                 ]);
-                $this->writeApiAuditLog([
-                    'timestamp'   => now()->toDateTimeString(),
-                    'admin_id'    => $adminId,
-                    'refund_id'   => $id,
-                    'order_code'  => $trx->order_code,
-                    'action_type' => 'reject_dispute',
-                    'http_status' => '-',
-                    'is_success'  => true,
-                    'is_pg_call'  => false,
-                    'message'     => $note,
+        });
+
+        $results = [
+            'event_title' => $event->title,
+            'success'     => [],
+            'failed'      => [],
+        ];
+
+        foreach ($paidOrders as $order) {
+            // Siapkan / klaim baris pada tabel refunds
+            $existingRefund = DB::table('refunds')->where('order_id', $order->id)->first();
+
+            if ($existingRefund) {
+                if (in_array($existingRefund->status, ['refunded', 'processing'], true)) {
+                    continue;
+                }
+                DB::table('refunds')->where('id', $existingRefund->id)->update([
+                    'status'     => 'processing',
+                    'reason'     => $reason,
+                    'updated_at' => now(),
                 ]);
-                $results['success'][] = ['order_code' => $trx->order_code, 'message' => 'Pengajuan ditolak.'];
-                continue;
+                $refundId = $existingRefund->id;
+            } else {
+                $refundId = DB::table('refunds')->insertGetId([
+                    'order_id'   => $order->id,
+                    'event_id'   => $eventId,
+                    'type'       => 'refund',
+                    'amount'     => $order->grand_total,
+                    'reason'     => $reason,
+                    'status'     => 'processing',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
             }
 
-            // ===== VALIDASI BISNIS =====
-            if ($trx->order_status !== 'paid') {
-                $revert();
-                $fail($trx->order_code, "Status order '{$trx->order_status}', bukan 'paid'.");
-                continue;
-            }
-            if ((float) $trx->amount <= 0) {
-                $revert();
-                $fail($trx->order_code, 'Nominal refund tidak valid.');
-                continue;
-            }
-            $hasUsedTicket = DB::table('e_tickets')
-                ->where('order_id', $trx->order_id)->where('status', 'used')->exists();
-            if ($trx->type === 'refund' && $hasUsedTicket) {
-                $revert();
-                $fail($trx->order_code, 'E-ticket sudah dipakai check-in; hanya bisa diproses sebagai Sengketa.');
-                continue;
-            }
-
-            // ===== PANGGIL MIDTRANS (di luar DB transaction) =====
-            $refundKey = 'RFND-' . $trx->order_code . '-' . now()->format('YmdHis');
+            $refundKey = 'MASS-RFND-' . $order->order_code . '-' . now()->format('YmdHis');
             $pg = $midtrans->executeRefund(
-                $trx->order_code,
+                $order->order_code,
                 $refundKey,
-                $trx->amount,
-                $validated['admin_note'] ?: ($trx->reason ?? 'Refund oleh Admin'),
+                $order->grand_total,
+                $reason
             );
 
             $this->writeApiAuditLog([
                 'timestamp'   => now()->toDateTimeString(),
                 'admin_id'    => $adminId,
-                'refund_id'   => $id,
-                'order_code'  => $trx->order_code,
+                'refund_id'   => $refundId,
+                'event_id'    => $eventId,
+                'order_code'  => $order->order_code,
                 'refund_key'  => $refundKey,
-                'action_type' => $trx->type === 'dispute' ? 'dispute_refund' : 'mass_refund',
+                'action_type' => 'event_mass_refund',
                 'endpoint'    => $pg['endpoint'],
                 'request'     => $pg['request_payload'],
                 'http_status' => $pg['http_status'],
@@ -270,10 +319,10 @@ class MassRefundDisputeController extends Controller
             ]);
 
             try {
-                DB::transaction(function () use ($trx, $id, $pg, $refundKey, $adminId, $validated) {
+                DB::transaction(function () use ($order, $refundId, $pg, $refundKey, $adminId, $reason) {
                     $common = [
                         'refund_key'       => $refundKey,
-                        'admin_note'       => $validated['admin_note'] ?? null,
+                        'admin_note'       => $reason,
                         'gateway_response' => json_encode($pg['response_body']),
                         'processed_by'     => $adminId,
                         'processed_at'     => now(),
@@ -281,25 +330,27 @@ class MassRefundDisputeController extends Controller
                     ];
 
                     if (!$pg['success']) {
-                        DB::table('refunds')->where('id', $id)->update($common + ['status' => 'failed']);
+                        DB::table('refunds')->where('id', $refundId)->update($common + ['status' => 'failed']);
                         return;
                     }
 
-                    DB::table('refunds')->where('id', $id)->update($common + [
+                    DB::table('refunds')->where('id', $refundId)->update($common + [
                         'status'            => 'refunded',
                         'gateway_refund_id' => (string) ($pg['response_body']['refund_chargeback_id'] ?? $refundKey),
                     ]);
-                    DB::table('orders')->where('id', $trx->order_id)
-                        ->update(['status' => 'refunded', 'updated_at' => now()]);
-                    DB::table('payments')->where('order_id', $trx->order_id)
+
+                    DB::table('orders')->where('id', $order->id)
                         ->update(['status' => 'refunded', 'updated_at' => now()]);
 
-                    // Jangan menimpa tiket 'used' (jejak check-in)
-                    DB::table('e_tickets')->where('order_id', $trx->order_id)->where('status', 'valid')
+                    DB::table('payments')->where('order_id', $order->id)
                         ->update(['status' => 'refunded', 'updated_at' => now()]);
 
-                    // Kembalikan kuota terjual
-                    foreach (DB::table('order_items')->where('order_id', $trx->order_id)->get() as $it) {
+                    DB::table('e_tickets')
+                        ->where('order_id', $order->id)
+                        ->whereIn('status', ['valid', 'used'])
+                        ->update(['status' => 'refunded', 'updated_at' => now()]);
+
+                    foreach (DB::table('order_items')->where('order_id', $order->id)->get() as $it) {
                         DB::table('ticket_types')->where('id', $it->ticket_type_id)->update([
                             'sold_quota' => DB::raw('GREATEST(sold_quota - ' . (int) $it->quantity . ', 0)'),
                             'updated_at' => now(),
@@ -307,33 +358,35 @@ class MassRefundDisputeController extends Controller
                     }
                 });
             } catch (Throwable $e) {
-                // PG sukses tapi DB gagal => biarkan 'processing' agar tidak bisa dieksekusi ulang
-                if (!$pg['success']) {
-                    DB::table('refunds')->where('id', $id)->update(['status' => 'failed', 'updated_at' => now()]);
-                }
-                Log::critical('Refund DB update gagal', [
-                    'refund_id' => $id,
+                Log::critical('Mass Refund DB update gagal', [
+                    'refund_id'  => $refundId,
+                    'order_code' => $order->order_code,
                     'pg_success' => $pg['success'],
-                    'error' => $e->getMessage(),
+                    'error'      => $e->getMessage(),
                 ]);
-                $fail(
-                    $trx->order_code,
-                    'Database error: ' . $e->getMessage() . ($pg['success'] ? ' (PG SUDAH refund, cek manual!)' : '')
-                );
+                $results['failed'][] = [
+                    'order_code' => $order->order_code,
+                    'reason'     => 'Database error: ' . $e->getMessage(),
+                ];
                 continue;
             }
 
             if ($pg['success']) {
                 $results['success'][] = [
-                    'order_code' => $trx->order_code,
+                    'order_code' => $order->order_code,
                     'message'    => "{$pg['message']} (Key: {$refundKey})",
                 ];
             } else {
-                $fail($trx->order_code, "[HTTP {$pg['http_status']}] {$pg['message']}");
+                $results['failed'][] = [
+                    'order_code' => $order->order_code,
+                    'reason'     => "[HTTP {$pg['http_status']}] {$pg['message']}",
+                ];
             }
         }
 
-        return redirect()->route('admin.mass-refund.index')->with('execution_results', $results);
+        return redirect()
+            ->route('admin.mass-refund.index')
+            ->with('execution_results', $results);
     }
 
     private function resolveAdminId(): int
@@ -357,9 +410,6 @@ class MassRefundDisputeController extends Controller
         ])->info(json_encode($entry, JSON_UNESCAPED_UNICODE));
     }
 
-    /**
-     * Baca hanya bagian akhir file log (maks 256 KB) supaya tidak berat saat log membesar.
-     */
     private function getRecentApiLogs(int $limit = 10): array
     {
         $path = storage_path('logs/refund_api.log');

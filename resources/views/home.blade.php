@@ -275,7 +275,7 @@
     </div>
 </section>
 
-{{-- Newsletter Bar (Figma Yellow Section) --}}
+<!-- {{-- Newsletter Bar (Figma Yellow Section) --}}
 <section class="newsletter-section">
     <div class="newsletter-inner">
         <div class="newsletter-text">
@@ -287,6 +287,48 @@
             <button type="submit">Subscribe</button>
         </form>
     </div>
+</section> -->
+
+{{-- Section Email Pelaporan Event Bermasalah --}}
+<section id="laporkan-event" class="report-email-section">
+
+    <div class="report-email-card">
+        <div class="report-email-info">
+            <span class="report-email-badge">Perlindungan Pembeli Tiket</span>
+            <h2>Laporkan Event Palsu atau Dibatalkan Mendadak</h2>
+        </div>
+
+        <div class="report-email-box">
+            <div class="report-email-label">Email Resmi Pelaporan Event</div>
+            <a href="mailto:lapor@mivent.id?subject=Laporan%20Event%20Bermasalah%20-%20%5BKode%20Order%5D&body=Halo%20Tim%20M!VENT%2C%0A%0ASaya%20ingin%20melaporkan%20event%20bermasalah%3A%0A-%20Kode%20Order%20%3A%20ORD-XXXXXXXXXXXX%0A-%20Email%20Pembeli%20%3A%20%0A-%20Nama%20Event%20%3A%20%0A-%20Kendala%20%3A%20(Event%20Fiktif%20%2F%20Dibatalkan%20Mendadak)%0A-%20Kronologi%20%3A%20%0A%0ATerima%20kasih."
+                class="report-email-link"
+                id="officialReportEmail">
+                lapor@mivent.id
+            </a>
+            <div class="report-email-actions">
+                <button type="button" class="btn-report-copy" onclick="copyReportEmail(this)">
+                    Salin Email
+                </button>
+                <a href="mailto:lapor@mivent.id?subject=Laporan%20Event%20Bermasalah%20-%20%5BKode%20Order%5D&body=Halo%20Tim%20M!VENT%2C%0A%0ASaya%20ingin%20melaporkan%20event%20bermasalah%3A%0A-%20Kode%20Order%20%3A%20ORD-XXXXXXXXXXXX%0A-%20Email%20Pembeli%20%3A%20%0A-%20Nama%20Event%20%3A%20%0A-%20Kendala%20%3A%20(Event%20Fiktif%20%2F%20Dibatalkan%20Mendadak)%0A-%20Kronologi%20%3A%20%0A%0ATerima%20kasih."
+                    class="btn-report-send">
+                    Kirim Email
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function copyReportEmail(btn) {
+            const email = document.getElementById('officialReportEmail').textContent.trim();
+            navigator.clipboard.writeText(email).then(() => {
+                const defaultText = btn.textContent;
+                btn.textContent = 'Tersalin!';
+                setTimeout(() => {
+                    btn.textContent = defaultText;
+                }, 2000);
+            });
+        }
+    </script>
 </section>
 
 @push('scripts')

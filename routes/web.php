@@ -120,8 +120,7 @@ Route::middleware('admin')->group(function () {
 
     // Rute Mass Refund & Sengketa
     Route::get('/admin/mass-refund', [MassRefundDisputeController::class, 'index'])->name('admin.mass-refund.index');
-    Route::get('/admin/mass-refund/{id}', [MassRefundDisputeController::class, 'show'])->whereNumber('id')->name('admin.mass-refund.show');
-    Route::post('/admin/mass-refund/queue', [MassRefundDisputeController::class, 'queueFromOrder'])->name('admin.mass-refund.queue');
+    Route::get('/admin/mass-refund/{eventId}', [MassRefundDisputeController::class, 'show'])->whereNumber('eventId')->name('admin.mass-refund.show');
     Route::post('/admin/mass-refund/execute', [MassRefundDisputeController::class, 'execute'])->name('admin.mass-refund.execute');
 
     Route::post('/admin/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
