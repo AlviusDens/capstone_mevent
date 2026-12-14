@@ -11,6 +11,25 @@ use Illuminate\Support\Facades\DB;
 
 class PanitiaScanController extends Controller
 {
+    private function resolveAuthorizedEoId(): ?int
+    {
+        $user = Auth::user();
+
+        if (!$user) {
+            return null;
+        }
+
+        if ($user->role === 'organizer') {
+            return $user->id;
+        }
+
+        if ($user->role === 'panitia' && !empty($user->eo_id)) {
+            return $user->eo_id;
+        }
+
+        return null;
+    }
+    
     // Menampilkan halaman utama scanner (kamera / input kode tiket)
     public function index()
     {

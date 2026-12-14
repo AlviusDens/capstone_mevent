@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\EO;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 
@@ -181,45 +183,35 @@ class EOAuthController extends Controller
     public function authenticate(Request $request)
     {
         $request->validate([
-            'email'    => 'required|email',
+            'email' => 'required|email',
             'password' => 'required|string',
         ]);
 
-        $normalizedEmail = strtolower(trim($request->email));
+        $attemptsKey = 'login_attempts_' . md5($request->email);
+        $lockoutKey  = 'login_lockout_' . md5($request->email);
 
-        // Kunci session untuk menghitung kegagalan login spesifik email
-        $attemptsKey = 'login_attempts_' . md5($normalizedEmail);
-        $lockoutKey  = 'login_lockout_' . md5($normalizedEmail);
-
-        // 1. Cek Apakah Akun Sedang Terblokir (Gagal >= 5 kali)
         if (session()->has($lockoutKey) && now()->timestamp < session($lockoutKey)) {
-            $remainingSeconds = session($lockoutKey) - now()->timestamp;
-            $remainingMinutes = ceil($remainingSeconds / 60);
-
+            $remainingMinutes = ceil((session($lockoutKey) - now()->timestamp) / 60);
             return back()
                 ->withInput($request->only('email'))
-                ->with('error', "Akun terblokir sementara karena gagal login 5 kali. Silakan coba lagi dalam {$remainingMinutes} menit.");
+                ->with('error', "Akun terblokir sementara. Silakan coba lagi dalam {$remainingMinutes} menit.");
         }
 
-        $user = DB::table('users')
-            ->whereRaw('LOWER(email) = ?', [$normalizedEmail])
+        $user = User::where('email', $request->email)
             ->where('role', 'organizer')
             ->first();
 
-        // 2. Evaluasi Validitas Email & Password (Hanya proses gagal login jika email/password salah)
         if (!$user || !Hash::check($request->password, $user->password)) {
             $attempts = session($attemptsKey, 0) + 1;
             session([$attemptsKey => $attempts]);
 
             if ($attempts >= 5) {
-                session([
-                    $lockoutKey => now()->addMinutes(15)->timestamp,
-                ]);
+                session([$lockoutKey => now()->addMinutes(15)->timestamp]);
                 session()->forget($attemptsKey);
 
                 return back()
                     ->withInput($request->only('email'))
-                    ->with('error', 'Anda telah gagal login 5 kali. Akun Anda diblokir sementara selama 15 menit.');
+                    ->with('error', 'Anda telah gagal login 5 kali. Akun diblokir sementara selama 15 menit.');
             }
 
             return back()
@@ -227,34 +219,17 @@ class EOAuthController extends Controller
                 ->with('error', 'Email atau password salah.');
         }
 
-        // 3. Password Valid — Reset counter gagal login
-        session()->forget([$attemptsKey, $lockoutKey]);
-
-        // 4. Jika akun belum verified, arahkan sesuai tahapan KYC (form KYC atau halaman pending)
-        if ($user->status !== 'verified') {
-            $profile = DB::table('organizer_profiles')
-                ->where('user_id', $user->id)
-                ->first();
-
-            session([
-                'eo_user_id' => $user->id,
-                'eo_nama'    => $user->name,
-                'eo_email'   => $user->email,
-            ]);
-
-            if (!$profile || $profile->verification_status === 'rejected') {
-                session(['eo_otp_verified' => true]);
-
-                return redirect()->route('eo.kyc')
-                    ->with('success', 'Silakan lengkapi berkas KYC Anda untuk melanjutkan proses verifikasi.');
-            }
-
-            return redirect()->route('eo.pending');
+        if ($user->status !== 'active') {
+            return back()->with('error', 'Akun EO tidak aktif atau ditangguhkan.');
         }
 
-        // 5. Akun sudah verified — Login penuh ke Dashboard EO
+        session()->forget([$attemptsKey, $lockoutKey, 'admin_login', 'admin_user_id']);
         $request->session()->regenerate();
 
+        // Sinkronisasi ke Guard Auth Laravel agar kompatibel dengan PanitiaScanController
+        Auth::login($user);
+
+        // Pertahankan session manual untuk layout & controller EO yang sudah berjalan
         session([
             'eo_login'   => true,
             'eo_user_id' => $user->id,
@@ -267,6 +242,7 @@ class EOAuthController extends Controller
 
     public function logout(Request $request)
     {
+        Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

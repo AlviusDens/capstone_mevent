@@ -10,18 +10,13 @@ use Illuminate\Support\Str;
 
 class AdminPayoutController extends Controller
 {
-    /**
-     * Menampilkan daftar pengajuan payout
-     */
+
     public function index()
     {
         $payouts = Payout::getAllPayouts();
         return view('Admin.Payout.index', compact('payouts'));
     }
 
-    /**
-     * Menampilkan detail pengajuan payout & hasil pemeriksaan audit
-     */
     public function show($id)
     {
         $payout = Payout::getPayoutDetail($id);
@@ -49,9 +44,6 @@ class AdminPayoutController extends Controller
         return view('Admin.Payout.show', compact('payout', 'audit', 'isSaldoCukup', 'isHitunganValid', 'isAuditValid'));
     }
 
-    /**
-     * Admin menyetujui payout -> Sistem teruskan ke Payment Gateway -> Update berhasil -> Notifikasi EO
-     */
     public function approve(Request $request, $id)
     {
         $payout = Payout::getPayoutDetail($id);
@@ -102,9 +94,6 @@ class AdminPayoutController extends Controller
         }
     }
 
-    /**
-     * Admin menolak pengajuan payout & mengisi alasan penolakan
-     */
     public function reject(Request $request, $id)
     {
         $request->validate([
@@ -131,9 +120,7 @@ class AdminPayoutController extends Controller
             ->with('error', 'Pengajuan payout ' . $payout->payout_code . ' telah ditolak.');
     }
 
-    /**
-     * Simulasi / Integrasi API Transfer Dana ke Payment Gateway (Midtrans Iris)
-     */
+
     private function prosesTransferPaymentGateway($payout)
     {
         return [
@@ -143,9 +130,7 @@ class AdminPayoutController extends Controller
         ];
     }
 
-    /**
-     * Mengirim notifikasi status payout kepada EO (user_id)
-     */
+
     private function kirimNotifikasiKeEO($payout, $keputusan, $refId = null, $alasan = null)
     {
         if (DB::getSchemaBuilder()->hasTable('notifications')) {
@@ -153,10 +138,17 @@ class AdminPayoutController extends Controller
                 ? "Pengajuan payout {$payout->payout_code} sebesar Rp " . number_format((float) $payout->net_amount, 0, ',', '.') . " telah disetujui dan ditransfer (Ref: {$refId})."
                 : "Pengajuan payout {$payout->payout_code} ditolak. Alasan: {$alasan}";
 
+            // Cek nama route payout EO agar aman dari error RouteNotFoundException
+            $payoutLink = \Illuminate\Support\Facades\Route::has('eo.payout.index')
+                ? route('eo.payout.index')
+                : (\Illuminate\Support\Facades\Route::has('eo.payouts.index') ? route('eo.payouts.index') : null);
+
             DB::table('notifications')->insert([
                 'user_id'    => $payout->user_id,
+                'type'       => 'payout',
                 'title'      => $keputusan === 'approved' ? 'Payout Berhasil Ditransfer' : 'Pengajuan Payout Ditolak',
                 'message'    => $pesan,
+                'link'       => $payoutLink,
                 'is_read'    => false,
                 'created_at' => now(),
                 'updated_at' => now(),

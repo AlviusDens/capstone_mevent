@@ -8,41 +8,44 @@ use Illuminate\Support\Facades\Auth;
 
 class PanitiaAuthController extends Controller
 {
-    // Menampilkan halaman form login
-    public function login()
+    public function showLogin()
     {
-        return view('EO.Panitia.login');
-    }
-
-    // Memproses data login
-    public function authenticate(Request $request)
-    {
-        // Validasi input
-        $credentials = $request->validate([
-            'name' => 'required',
-            'password' => 'required'
-        ]);
-
-        // Cek kecocokan email dan password di database
-        if (Auth::attempt($credentials)) {
-
-            // Jika cocok, cek apakah role-nya benar-benar 'panitia'
-            if (Auth::user()->role === 'panitia') {
-                $request->session()->regenerate();
-
-                // Arahkan ke halaman khusus panitia (sementara arahkan ke URL /panitia/scan atau sejenisnya)
-                return redirect()->intended('/panitia/dashboard');
-            } else {
-                // Jika bukan panitia (misal EO/Admin mencoba login di sini), tolak!
-                Auth::logout();
-                return back()->with('error', 'Akses ditolak! Akun Anda bukan terdaftar sebagai panitia.');
-            }
+        if (Auth::check() && in_array(Auth::user()->role, ['panitia', 'organizer'])) {
+            return redirect()->route('panitia.scan');
         }
 
-        // Jika nama akun/password salah
-        return back()->with('error', 'Nama akun atau password yang Anda masukkan salah.');
+        return view('panitia.login');
     }
 
+    // Menampilkan halaman form login
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email'    => 'required|email',
+            'password' => 'required|string',
+        ]);
+
+        $user = \App\Models\User::where('email', $credentials['email'])
+            ->where('role', 'panitia')
+            ->first();
+
+        if (!$user || !\Illuminate\Support\Facades\Hash::check($credentials['password'], $user->password)) {
+            return back()->withInput($request->only('email'))->with('error', 'Email atau password panitia salah.');
+        }
+
+        if ($user->status !== 'active') {
+            return back()->with('error', 'Akun panitia dinonaktifkan oleh EO.');
+        }
+
+        // Bersihkan sisa session role lain agar tidak bentrok
+        session()->forget(['eo_login', 'eo_user_id', 'eo_nama', 'eo_email', 'admin_login', 'admin_user_id']);
+        $request->session()->regenerate();
+
+        \Illuminate\Support\Facades\Auth::login($user);
+
+        return redirect()->route('panitia.scan');
+    }
+    
     // Memproses proses logout
     public function logout(Request $request)
     {
