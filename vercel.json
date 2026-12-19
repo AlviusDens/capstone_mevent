@@ -9,24 +9,15 @@
     },
     "routes": [
         {
-            "src": "/index\\.php",
+            "src": "^/$",
             "dest": "/api/index.php"
         },
         {
-            "src": "/(.*)",
+            "src": "^/.*\\.php($|/)",
             "dest": "/api/index.php"
         },
         {
-            "src": "/build/(.*)",
-            "dest": "/public/build/$1"
-        },
-        {
-            "src": "/(assets|css|js|images)/(.*)",
-            "dest": "/public/$1/$2"
-        },
-        {
-            "src": "/(favicon\\.ico|robots\\.txt)",
-            "dest": "/public/$1"
+            "handle": "filesystem"
         },
         {
             "src": "/(.*)",
