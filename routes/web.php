@@ -80,7 +80,7 @@ Route::group([], function () {
 
 // PANITIA ROUTES
 Route::middleware(['guest'])->group(function () {
-    Route::get('/login-panitia', [PanitiaAuthController::class, 'login'])->name('panitia.login');
+    Route::get('/login-panitia', [PanitiaAuthController::class, 'showLogin'])->name('panitia.login');
     Route::post('/login-panitia', [PanitiaAuthController::class, 'authenticate'])->name('panitia.login.authenticate');
 });
 

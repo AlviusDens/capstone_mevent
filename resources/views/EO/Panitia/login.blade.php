@@ -614,15 +614,16 @@
                     @csrf
 
                     <div class="form-group">
-                        <label for="name" class="form-label">Nama Panitia</label>
+                        <label for="email" class="form-label">Email Panitia</label>
                         <div class="input-wrapper">
                             <input
-                                type="text"
-                                id="name"
-                                name="name"
+                                type="email"
+                                id="email"
+                                name="email"
                                 class="figma-input"
-                                placeholder="Masukkan nama akun Anda"
-                                value="{{ old('name') }}"
+                                placeholder="Masukkan email akun Anda"
+                                value="{{ old('email') }}"
+                                autocomplete="email"
                                 required
                                 autofocus>
                         </div>

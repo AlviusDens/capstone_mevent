@@ -8,17 +8,18 @@ use Illuminate\Support\Facades\Auth;
 
 class PanitiaAuthController extends Controller
 {
+    // Menampilkan halaman form login
     public function showLogin()
     {
-        if (Auth::check() && in_array(Auth::user()->role, ['panitia', 'organizer'])) {
-            return redirect()->route('panitia.scan');
+        if (Auth::check() && Auth::user()->role === 'panitia') {
+            return redirect()->route('panitia.scan.index');
         }
 
-        return view('panitia.login');
+        return view('EO.Panitia.login');
     }
 
-    // Menampilkan halaman form login
-    public function login(Request $request)
+    // Memproses autentikasi login panitia
+    public function authenticate(Request $request)
     {
         $credentials = $request->validate([
             'email'    => 'required|email',
@@ -43,9 +44,9 @@ class PanitiaAuthController extends Controller
 
         \Illuminate\Support\Facades\Auth::login($user);
 
-        return redirect()->route('panitia.scan');
+        return redirect()->route('panitia.scan.index');
     }
-    
+
     // Memproses proses logout
     public function logout(Request $request)
     {
