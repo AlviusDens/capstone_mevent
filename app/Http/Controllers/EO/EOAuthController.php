@@ -219,8 +219,8 @@ class EOAuthController extends Controller
                 ->with('error', 'Email atau password salah.');
         }
 
-        if ($user->status !== 'active') {
-            return back()->with('error', 'Akun EO tidak aktif atau ditangguhkan.');
+        if ($user->status !== 'verified') {
+            return back()->with('error', 'Akun EO belum terverifikasi atau sedang ditangguhkan.');
         }
 
         session()->forget([$attemptsKey, $lockoutKey, 'admin_login', 'admin_user_id']);
