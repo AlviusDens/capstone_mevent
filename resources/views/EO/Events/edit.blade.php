@@ -6,8 +6,8 @@
 <div class="form-container-wide">
 
     <div class="page-title" style="margin-bottom: 28px;">
-        <h1 style="font-size: 28px; font-weight: 800; color: #0F172A; margin-bottom: 6px;">Edit Event</h1>
-        <p style="color: #64748B; font-size: 15px;">Perbarui informasi event dan konfigurasi jenis tiket.</p>
+        <h1 style="font-family: var(--font-heading); font-size: 28px; font-weight: 800; color: var(--color-navy-dark); margin-bottom: 6px;">Edit Event</h1>
+        <p style="color: var(--color-dark-grey); font-size: 15px;">Perbarui informasi event dan konfigurasi jenis tiket.</p>
     </div>
 
     @if ($errors->any())
@@ -54,11 +54,11 @@
                 <label for="banner_image">Banner Event (Opsional)</label>
                 @if ($event->banner_image)
                 <div style="margin-bottom: 12px;">
-                    <img src="{{ asset('storage/' . $event->banner_image) }}" alt="Banner Event" style="max-height: 140px; border-radius: 8px; border: 1.5px solid #E2E8F0; object-fit: cover;">
+                    <img src="{{ \Illuminate\Support\Str::startsWith($event->banner_image, ['http://', 'https://']) ? $event->banner_image : \Illuminate\Support\Facades\Storage::disk(config('filesystems.public_disk', 's3_public'))->url(ltrim($event->banner_image, '/')) }}" alt="Banner Event" style="max-height: 140px; border-radius: 8px; border: 1.5px solid var(--color-border); object-fit: cover;">
                 </div>
                 @endif
                 <input type="file" id="banner_image" name="banner_image" accept=".jpg,.jpeg,.png">
-                <p style="color: #94A3B8; font-size: 12px; margin-top: 6px;">Biarkan kosong jika tidak ingin mengubah banner.</p>
+                <p style="color: var(--color-muted-grey); font-size: 12px; margin-top: 6px;">Biarkan kosong jika tidak ingin mengubah banner.</p>
             </div>
         </section>
 
@@ -156,10 +156,10 @@
 
         <!-- TOMBOL AKSI -->
         <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 32px; margin-bottom: 20px;">
-            <a href="{{ route('eo.events.index') }}" class="btn" style="background: #F1F5F9; color: #475569; padding: 12px 24px; border-radius: 8px; font-weight: 600; text-decoration: none; border: 1px solid #E2E8F0;">
+            <a href="{{ route('eo.events.index') }}" class="ce-btn-ghost">
                 Batal
             </a>
-            <button type="submit" class="btn" style="background: #38BDF8; color: #0C4A6E; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 700; cursor: pointer; width: auto;">
+            <button type="submit" class="ce-btn-yellow">
                 Simpan Perubahan
             </button>
         </div>

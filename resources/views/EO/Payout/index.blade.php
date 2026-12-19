@@ -3,71 +3,64 @@
 @section('title', 'Kelola Payout & Pencairan Dana')
 
 @section('content')
-    <div style="max-width: 1000px; margin: 20px auto; padding: 20px;">
+    <div class="eop-page">
 
-        <h2 style="margin-bottom: 5px; color: #1e293b;">Pencairan Dana (Payout)</h2>
-        <p style="color: #64748b; margin-bottom: 25px; font-size: 14px;">
-            Ajukan pencairan hasil penjualan tiket per event Anda ke rekening bank pribadi atau perusahaan.
-        </p>
+        <div class="eop-header">
+            <span class="eop-eyebrow">Keuangan Event Organizer</span>
+            <h1>Pencairan Dana (Payout)</h1>
+            <p>Ajukan pencairan hasil penjualan tiket per event Anda ke rekening bank pribadi atau perusahaan.</p>
+        </div>
 
         @if (session('success'))
-            <div
-                style="background: #dcfce7; color: #166534; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #bbf7d0;">
-                ✅ {{ session('success') }}
+            <div class="alert alert-success" role="alert">
+                {{ session('success') }}
             </div>
         @endif
 
         @if (session('error'))
-            <div
-                style="background: #fee2e2; color: #991b1b; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #fecaca;">
-                ❌ {{ session('error') }}
+            <div class="alert alert-error" role="alert">
+                {{ session('error') }}
             </div>
         @endif
 
         @if ($errors->any())
-            <div
-                style="background: #fee2e2; color: #991b1b; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #fecaca;">
+            <div class="alert alert-error" role="alert">
                 @foreach ($errors->all() as $err)
-                    <div>❌ {{ $err }}</div>
+                    <div>{{ $err }}</div>
                 @endforeach
             </div>
         @endif
 
         <!-- KARTU INFORMASI SALDO -->
-        <div
-            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px;">
-            <div
-                style="background: #fff; padding: 20px; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
-                <p style="font-size: 13px; color: #64748b; margin: 0 0 5px 0;">Total Pendapatan Kotor (Semua Event)</p>
-                <h3 style="font-size: 24px; color: #0f172a; margin: 0;">Rp
-                    {{ number_format($totalRevenue ?? 0, 0, ',', '.') }}</h3>
+        <div class="eop-stats-grid">
+            <div class="eop-stat-card">
+                <p class="eop-stat-label">Total Pendapatan Kotor (Semua Event)</p>
+                <h3 class="eop-stat-value">Rp {{ number_format($totalRevenue ?? 0, 0, ',', '.') }}</h3>
             </div>
-            <div
-                style="background: #fff; padding: 20px; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
-                <p style="font-size: 13px; color: #64748b; margin: 0 0 5px 0;">Total Saldo Tersedia untuk Dicairkan</p>
-                <h3 style="font-size: 24px; color: #16a34a; margin: 0;">Rp
-                    {{ number_format($availableBalance ?? 0, 0, ',', '.') }}</h3>
+            <div class="eop-stat-card">
+                <p class="eop-stat-label">Total Saldo Tersedia untuk Dicairkan</p>
+                <h3 class="eop-stat-value is-available">Rp {{ number_format($availableBalance ?? 0, 0, ',', '.') }}</h3>
             </div>
         </div>
 
         <!-- FORM PENGAJUAN PAYOUT PER EVENT -->
-        <div
-            style="background: #fff; padding: 25px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 35px; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
-            <h3 style="margin-top: 0; font-size: 18px; color: #1e293b; margin-bottom: 15px;">➕ Buat Pengajuan Payout Baru
+        <div class="eop-card">
+            <h3 class="eop-card-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Buat Pengajuan Payout Baru</span>
             </h3>
 
             <form action="{{ route('eo.payout.store') }}" method="POST">
                 @csrf
 
                 <!-- PILIH EVENT -->
-                <div style="margin-bottom: 15px;">
-                    <label
-                        style="display: block; font-size: 13px; font-weight: bold; color: #475569; margin-bottom: 5px;">Pilih
-                        Event</label>
-                    <select name="event_id" id="eventSelect" required onchange="updateSaldoEvent(this)"
-                        style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; background: #fff;">
-                        <option value="" data-saldo="0" disabled selected>-- Pilih Event yang Akan Dicairkan Dananya
-                            --</option>
+                <div class="form-group">
+                    <label for="eventSelect">Pilih Event</label>
+                    <select name="event_id" id="eventSelect" required onchange="updateSaldoEvent(this)">
+                        <option value="" data-saldo="0" disabled selected>-- Pilih Event yang Akan Dicairkan Dananya --</option>
                         @foreach ($events as $ev)
                             <option value="{{ $ev->id }}" data-saldo="{{ $ev->available_balance }}"
                                 {{ old('event_id') == $ev->id ? 'selected' : '' }}
@@ -77,108 +70,93 @@
                             </option>
                         @endforeach
                     </select>
-                    <small id="saldoEventInfo"
-                        style="display: block; margin-top: 6px; color: #16a34a; font-weight: 600;"></small>
+                    <small id="saldoEventInfo" class="eop-saldo-hint"></small>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 15px;">
-                    <div>
-                        <label
-                            style="display: block; font-size: 13px; font-weight: bold; color: #475569; margin-bottom: 5px;">Nominal
-                            Payout (Rp)</label>
+                <div class="eop-form-grid">
+                    <div class="form-group">
+                        <label for="amountInput">Nominal Payout (Rp)</label>
                         <input type="number" name="amount" id="amountInput" value="{{ old('amount') }}"
-                            placeholder="Contoh: 150000" required
-                            style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                            placeholder="Contoh: 150000" required>
                     </div>
-                    <div>
-                        <label
-                            style="display: block; font-size: 13px; font-weight: bold; color: #475569; margin-bottom: 5px;">Nama
-                            Bank (BCA, Mandiri, dll)</label>
-                        <input type="text" name="bank_name" value="{{ old('bank_name') }}" placeholder="Contoh: BCA"
-                            required
-                            style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    <div class="form-group">
+                        <label for="bank_name">Nama Bank (BCA, Mandiri, dll)</label>
+                        <input type="text" id="bank_name" name="bank_name" value="{{ old('bank_name') }}" placeholder="Contoh: BCA" required>
                     </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
-                    <div>
-                        <label
-                            style="display: block; font-size: 13px; font-weight: bold; color: #475569; margin-bottom: 5px;">Nomor
-                            Rekening Tujuan</label>
-                        <input type="text" name="bank_account_number" value="{{ old('bank_account_number') }}"
-                            placeholder="Contoh: 1234567890" required
-                            style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                <div class="eop-form-grid">
+                    <div class="form-group">
+                        <label for="bank_account_number">Nomor Rekening Tujuan</label>
+                        <input type="text" id="bank_account_number" name="bank_account_number" value="{{ old('bank_account_number') }}"
+                            placeholder="Contoh: 1234567890" required>
                     </div>
-                    <div>
-                        <label
-                            style="display: block; font-size: 13px; font-weight: bold; color: #475569; margin-bottom: 5px;">Nama
-                            Pemilik Rekening (Sesuai Buku Tabungan)</label>
-                        <input type="text" name="bank_account_holder" value="{{ old('bank_account_holder') }}"
-                            placeholder="Contoh: Budi Santoso" required
-                            style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;">
+                    <div class="form-group">
+                        <label for="bank_account_holder">Nama Pemilik Rekening (Sesuai Buku Tabungan)</label>
+                        <input type="text" id="bank_account_holder" name="bank_account_holder" value="{{ old('bank_account_holder') }}"
+                            placeholder="Contoh: Budi Santoso" required>
                     </div>
                 </div>
 
-                <button type="submit"
-                    style="background: #2563eb; color: #fff; border: none; padding: 12px 20px; font-weight: bold; border-radius: 6px; cursor: pointer;">
+                <button type="submit" class="eop-btn-submit">
                     Kirim Pengajuan Payout
                 </button>
             </form>
         </div>
 
         <!-- TABEL RIWAYAT PAYOUT -->
-        <div
-            style="background: #fff; padding: 25px; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
-            <h3 style="margin-top: 0; font-size: 18px; color: #1e293b; margin-bottom: 15px;">📋 Riwayat Pengajuan Payout
+        <div class="eop-card">
+            <h3 class="eop-card-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                <span>Riwayat Pengajuan Payout</span>
             </h3>
 
-            <div style="overflow-x: auto;">
-                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 14px;">
+            <div class="eop-table-wrap">
+                <table class="eop-table">
                     <thead>
-                        <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #475569;">
-                            <th style="padding: 12px;">Kode</th>
-                            <th style="padding: 12px;">Event</th>
-                            <th style="padding: 12px;">Tanggal</th>
-                            <th style="padding: 12px;">Jumlah</th>
-                            <th style="padding: 12px;">Tujuan Bank</th>
-                            <th style="padding: 12px;">Status</th>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Event</th>
+                            <th>Tanggal</th>
+                            <th>Jumlah</th>
+                            <th>Tujuan Bank</th>
+                            <th>Status</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($payouts as $payout)
-                            <tr style="border-bottom: 1px solid #e2e8f0;">
-                                <td style="padding: 12px; font-family: monospace; font-weight: bold;">
-                                    {{ $payout->payout_code }}</td>
-                                <td style="padding: 12px; font-weight: 600; color: #1e293b;">
-                                    {{ $payout->event_name ?? '-' }}</td>
-                                <td style="padding: 12px;">{{ date('d M Y, H:i', strtotime($payout->created_at)) }}</td>
-                                <td style="padding: 12px; font-weight: bold;">Rp
-                                    {{ number_format($payout->net_amount, 0, ',', '.') }}</td>
-                                <td style="padding: 12px;">{{ $payout->bank_name }} -
-                                    {{ $payout->bank_account_number }}<br><small style="color: #64748b;">a.n
-                                        {{ $payout->bank_account_holder }}</small></td>
-                                <td style="padding: 12px;">
+                            <tr>
+                                <td class="eop-code">{{ $payout->payout_code }}</td>
+                                <td style="font-weight: 600; color: var(--color-bluish-grey);">{{ $payout->event_name ?? '-' }}</td>
+                                <td>{{ date('d M Y, H:i', strtotime($payout->created_at)) }}</td>
+                                <td style="font-weight: 700; font-variant-numeric: tabular-nums;">Rp {{ number_format($payout->net_amount, 0, ',', '.') }}</td>
+                                <td>
+                                    {{ $payout->bank_name }} - {{ $payout->bank_account_number }}<br>
+                                    <small style="color: var(--color-muted-grey);">a.n {{ $payout->bank_account_holder }}</small>
+                                </td>
+                                <td>
                                     @if ($payout->status == 'pending')
-                                        <span
-                                            style="background: #fef9c3; color: #854d0e; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold;">Pending</span>
+                                        <span class="eop-badge is-pending">Pending</span>
                                     @elseif(in_array($payout->status, ['completed', 'approved', 'transferred']))
-                                        <span
-                                            style="background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold;">Berhasil
-                                            / Ditransfer</span>
+                                        <span class="eop-badge is-success">Berhasil / Ditransfer</span>
                                     @else
-                                        <span
-                                            style="background: #fee2e2; color: #991b1b; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold;">Ditolak</span>
+                                        <span class="eop-badge is-rejected">Ditolak</span>
                                         @if (!empty($payout->rejection_reason))
-                                            <div style="font-size: 11px; color: #b91c1c; margin-top: 4px;">Alasan:
-                                                {{ $payout->rejection_reason }}</div>
+                                            <div class="eop-rejection-note">Alasan: {{ $payout->rejection_reason }}</div>
                                         @endif
                                     @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" style="text-align: center; padding: 20px; color: #64748b;">Belum ada
-                                    riwayat pengajuan payout.</td>
+                                <td colspan="6" style="text-align: center; padding: 28px; color: var(--color-muted-grey);">
+                                    Belum ada riwayat pengajuan payout.
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>

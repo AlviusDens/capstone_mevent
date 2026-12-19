@@ -1200,15 +1200,12 @@ input[type="radio"] {
     font-size: 13.5px;
 }
 
-.badge.completed,
-.badge.approved,
-.badge.transferred {
+.badge.completed {
     background-color: var(--color-success-bg);
     color: var(--color-success-text);
 }
 
-.badge.badge-failed,
-.badge.failed {
+.badge.badge-failed {
     background-color: var(--color-danger-bg);
     color: var(--color-danger-text);
 }
@@ -1218,85 +1215,6 @@ input[type="radio"] {
     color: var(--color-purple);
 }
 
-.mivent-form-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-}
-
-.mivent-control {
-    width: auto;
-    padding: 9px 12px;
-    border: 1.5px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    font-size: 13.5px;
-    font-family: var(--font-body);
-    color: var(--color-bluish-grey);
-    background-color: var(--color-white);
-    outline: none;
-    transition: var(--transition);
-}
-
-.mivent-control:focus {
-    border-color: var(--color-navy-dark);
-}
-
-.mivent-control.grow {
-    flex: 1 1 220px;
-}
-
-.batch-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
-    background-color: var(--color-bg-page);
-    border: 1px solid var(--color-border);
-    border-radius: 10px;
-    margin-bottom: 16px;
-}
-
-.exec-results-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 16px;
-    margin-bottom: 22px;
-}
-
-.exec-box {
-    border-radius: var(--radius-md);
-    padding: 16px 18px;
-    border: 1px solid transparent;
-}
-
-.exec-box.success {
-    background-color: var(--color-success-bg);
-    border-color: var(--color-success-border);
-    color: var(--color-success-text);
-}
-
-.exec-box.failed {
-    background-color: var(--color-danger-bg);
-    border-color: var(--color-danger-border);
-    color: var(--color-danger-text);
-}
-
-.exec-box h4 {
-    margin: 0 0 8px 0;
-    font-size: 14.5px;
-    font-weight: 700;
-}
-
-.exec-box ul {
-    margin: 0;
-    padding-left: 18px;
-    font-size: 13px;
-    line-height: 1.55;
-}
-
 .mono-code {
     font-family:
         ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -1304,93 +1222,8 @@ input[type="radio"] {
     color: var(--color-navy-dark);
 }
 
-.reason-cell {
-    max-width: 260px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .pagination-wrap {
     margin-top: 16px;
-}
-
-.mivent-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(28, 27, 41, 0.58);
-    backdrop-filter: blur(2px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 9999;
-}
-
-.mivent-modal-backdrop.show {
-    display: flex;
-}
-
-.mivent-modal {
-    background: var(--color-white);
-    border-radius: var(--radius-lg);
-    width: 100%;
-    max-width: 540px;
-    box-shadow: var(--shadow-lg);
-    overflow: hidden;
-}
-
-.mivent-modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--color-border);
-    background-color: var(--color-navy-dark);
-    color: var(--color-white);
-}
-
-.mivent-modal-header h3 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--color-white);
-}
-
-.mivent-modal-close {
-    background: transparent;
-    border: none;
-    color: var(--color-white);
-    font-size: 20px;
-    cursor: pointer;
-    line-height: 1;
-}
-
-.mivent-modal-body {
-    padding: 20px;
-    font-size: 13.5px;
-    color: var(--color-bluish-grey);
-    line-height: 1.6;
-}
-
-.mivent-modal-body p {
-    margin: 0 0 8px 0;
-}
-
-.mivent-modal-reason {
-    background: var(--color-bg-page);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    padding: 10px 12px;
-    margin: 12px 0;
-}
-
-.mivent-modal-footer {
-    padding: 12px 20px;
-    border-top: 1px solid var(--color-border);
-    display: flex;
-    justify-content: flex-end;
-    background-color: var(--color-bg-page);
 }
 
 @media (max-width: 900px) {

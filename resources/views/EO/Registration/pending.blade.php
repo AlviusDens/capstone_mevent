@@ -144,14 +144,20 @@ $verificationStatus = $profile->verification_status ?? 'pending';
             </div>
             <div class="eoa-summary-cell">
                 <span class="eoa-summary-label">Review Admin</span>
-                <strong class="eoa-summary-wait">⏳ Dalam Proses</strong>
+                <strong class="eoa-summary-wait">Dalam Proses</strong>
             </div>
         </div>
 
         <div class="eoa-perforation" aria-hidden="true"></div>
 
         <div class="eoa-callout-box">
-            <span class="eoa-callout-icon" aria-hidden="true">💡</span>
+            <span class="eoa-callout-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+            </span>
             <div>
                 <strong>Catatan Estimasi Waktu:</strong> Hasil verifikasi akan kami kirimkan ke email Anda dalam waktu <strong>1x24 jam kerja</strong>. Setelah disetujui, akun Anda dapat langsung membuat dan menjual tiket event.
             </div>

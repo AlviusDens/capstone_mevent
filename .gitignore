@@ -3,6 +3,7 @@
 .env
 .env.backup
 .env.production
+backup_mevent.sql
 .phpactor.json
 .phpunit.result.cache
 /.codex

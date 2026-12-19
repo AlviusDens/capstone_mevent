@@ -82,11 +82,11 @@ class AdminKycController extends Controller
 
         abort_if(!$path, 404, 'Dokumen belum tersedia.');
 
-        $disk = Storage::disk('local');
+        $disk = Storage::disk(config('filesystems.private_disk', 's3_private'));
 
         abort_unless($disk->exists($path), 404, 'File dokumen tidak ditemukan.');
 
-        return response()->file($disk->path($path));
+        return $disk->response($path);
     }
 
     // App/Http/Controllers/Admin/AdminKycController.php

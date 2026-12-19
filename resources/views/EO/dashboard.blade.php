@@ -320,7 +320,8 @@ $topSalesEvents = $eventCollection->sortByDesc(fn($e) => (int) ($e->tiket_terjua
                 <!-- Thumbnail Poster Event -->
                 <div class="eod-event-thumb">
                     @if (!empty($event->banner_image) || !empty($event->foto))
-                    <img src="{{ asset('storage/' . ($event->banner_image ?? $event->foto)) }}"
+                    @php $eventBanner = $event->banner_image ?? $event->foto; @endphp
+                    <img src="{{ \Illuminate\Support\Str::startsWith($eventBanner, ['http://', 'https://']) ? $eventBanner : \Illuminate\Support\Facades\Storage::disk(config('filesystems.public_disk', 's3_public'))->url(ltrim($eventBanner, '/')) }}"
                         alt="{{ $eventTitle }}"
                         loading="lazy">
                     @else

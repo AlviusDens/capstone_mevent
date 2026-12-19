@@ -431,8 +431,8 @@ $savedTickets = old('tickets', [
                         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                         <circle cx="12" cy="10" r="3" fill="#FFFFFF" />
                     </svg>
-                    <strong id="rev-map-venue" style="font-size: 14px; color: #0F172A;">Venue Event</strong>
-                    <span id="rev-map-address" style="font-size: 12px; color: #475569; margin-top: 2px;">Alamat lengkap akan ditampilkan kepada pembeli tiket</span>
+                    <strong id="rev-map-venue" style="font-size: 14px; color: var(--color-navy-dark);">Venue Event</strong>
+                    <span id="rev-map-address" style="font-size: 12px; color: var(--color-dark-grey); margin-top: 2px;">Alamat lengkap akan ditampilkan kepada pembeli tiket</span>
                 </div>
 
                 <!-- Hosted By -->
@@ -443,7 +443,7 @@ $savedTickets = old('tickets', [
                     </div>
                     <div>
                         <div style="font-size: 17px; font-weight: 700; color: #2D2C3C;">{{ session('eo_name', 'Event Organizer') }}</div>
-                        <div style="font-size: 13px; color: #64748B;">Terverifikasi di M!VENT</div>
+                        <div style="font-size: 13px; color: var(--color-muted-grey);">Terverifikasi di M!VENT</div>
                     </div>
                 </div>
 
@@ -712,7 +712,7 @@ $savedTickets = old('tickets', [
             if (mode === 'free') {
                 input.value = 0;
                 input.readOnly = true;
-                input.style.backgroundColor = '#F1F5F9';
+                input.style.backgroundColor = '#F1F3F6';
             } else {
                 input.readOnly = false;
                 input.style.backgroundColor = 'transparent';
@@ -736,7 +736,7 @@ $savedTickets = old('tickets', [
                 <label class="ce-sub-label">Harga Tiket<span class="ce-required">*</span></label>
                 <div class="ce-icon-input-wrap">
                     <span class="ce-input-prefix">Rp</span>
-                    <input type="number" name="tickets[${ticketIndex}][price]" class="ticket-price-input" value="${isFree ? '0' : ''}" placeholder="0" min="0" ${isFree ? 'readonly style="background-color:#F1F5F9;"' : ''} required>
+                    <input type="number" name="tickets[${ticketIndex}][price]" class="ticket-price-input" value="${isFree ? '0' : ''}" placeholder="0" min="0" ${isFree ? 'readonly style="background-color:#F1F3F6;"' : ''} required>
                 </div>
             </div>
             <div>

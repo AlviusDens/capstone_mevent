@@ -68,8 +68,8 @@
                     text: "Apakah Anda yakin ingin keluar dari sesi Dashboard EO?",
                     icon: 'warning',
                     showCancelButton: true,
-                    confirmButtonColor: '#38BDF8',
-                    cancelButtonColor: '#94A3B8',
+                    confirmButtonColor: '#2B293D',
+                    cancelButtonColor: '#8C8C9E',
                     confirmButtonText: 'Ya, Keluar',
                     cancelButtonText: 'Batal'
                 }).then((result) => {

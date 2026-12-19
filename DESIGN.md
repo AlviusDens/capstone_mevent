@@ -117,7 +117,7 @@ Setiap role memiliki bundle CSS terisolasi via Vite (`vite.config.js`) tanpa atu
      - `.eop-*` — Halaman Pengajuan & Riwayat Payout EO (`EO/Payout/index.blade.php`).
 3. **Administrator (`resources/css/admin.css`):**
    - Digunakan oleh `layouts/admin.blade.php`, `partials/sidebar_admin.blade.php`, serta seluruh halaman `Admin/*` (`dashboard`, `kyc/*`, `Event-verification/*`, `Payout/*`, `mass-refund/*`).
-   - Mencakup shell sidebar fixed (`268px`), topbar dengan status pill & profil admin, KPI cards, quick action module cards, tabel moderasi, form verifikasi, box audit payout, serta komponen batch toolbar & modal Mass Refund (`.mivent-modal*`).
+   - Mencakup shell sidebar fixed (`268px`), topbar dengan status pill & profil admin, KPI cards, quick action module cards, tabel moderasi, form verifikasi, box audit payout, serta komponen halaman Mass Refund berbasis event (`.mr-*`).
 4. **Konfigurasi Tailwind (`resources/css/app.css`):**
    - Menyimpan `@theme` token M!VENT (`--color-navy-dark`, `--color-yellow`, `--color-purple`, `--font-sans`, `--font-heading`, `--font-logo`) untuk utilitas Tailwind v4 (`welcome.blade.php`).
 5. **Halaman Standalone Auth, Panitia & E-Tiket:**

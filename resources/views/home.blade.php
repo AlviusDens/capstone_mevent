@@ -130,7 +130,7 @@
         if (!empty($event->banner_image)) {
         $imagePath = \Illuminate\Support\Str::startsWith($event->banner_image, ['http://', 'https://'])
         ? $event->banner_image
-        : asset('storage/' . ltrim($event->banner_image, '/'));
+        : \Illuminate\Support\Facades\Storage::disk(config('filesystems.public_disk', 's3_public'))->url(ltrim($event->banner_image, '/'));
         }
 
         $categoryName = $event->category->name
@@ -227,7 +227,7 @@
         </article>
         @empty
         <div class="events-empty">
-            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" style="margin: 0 auto;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" stroke="#8C8C9E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" style="margin: 0 auto;">
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>

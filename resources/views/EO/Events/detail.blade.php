@@ -106,7 +106,7 @@
             <div class="eoe-hero-card">
                 @if ($event->banner_image)
                     <div class="eoe-banner-wrap">
-                        <img src="{{ asset('storage/' . $event->banner_image) }}" alt="{{ $event->title }}"
+                        <img src="{{ \Illuminate\Support\Str::startsWith($event->banner_image, ['http://', 'https://']) ? $event->banner_image : \Illuminate\Support\Facades\Storage::disk(config('filesystems.public_disk', 's3_public'))->url(ltrim($event->banner_image, '/')) }}" alt="{{ $event->title }}"
                             class="eoe-banner-img" loading="lazy">
                     </div>
                 @else
@@ -400,10 +400,10 @@
                 </div>
 
                 @if (count($daftarPresensi) > 0)
-                    <div style="overflow-x: auto; background: #fff; border: 1px solid #e4e4e7; border-radius: 12px;">
+                    <div style="overflow-x: auto; background: var(--color-white); border: 1px solid var(--color-border); border-radius: 12px;">
                         <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 14px;">
                             <thead>
-                                <tr style="background: #f8fafc; border-bottom: 1px solid #e4e4e7; color: #475569;">
+                                <tr style="background: var(--color-bg-page); border-bottom: 1px solid var(--color-border); color: var(--color-dark-grey);">
                                     <th style="padding: 14px 16px;">Kode Tiket</th>
                                     <th style="padding: 14px 16px;">Nama Pembeli</th>
                                     <th style="padding: 14px 16px;">Kategori Tiket</th>
@@ -413,39 +413,39 @@
                             </thead>
                             <tbody>
                                 @foreach ($daftarPresensi as $peserta)
-                                    <tr style="border-bottom: 1px solid #f1f5f9;">
+                                    <tr style="border-bottom: 1px solid var(--color-surface-muted);">
                                         <td
-                                            style="padding: 14px 16px; font-family: monospace; font-weight: 700; color: #1e293b;">
+                                            style="padding: 14px 16px; font-family: monospace; font-weight: 700; color: var(--color-navy-dark);">
                                             {{ $peserta->ticket_code }}
                                         </td>
                                         <td style="padding: 14px 16px;">
-                                            <div style="font-weight: 600; color: #0f172a;">
+                                            <div style="font-weight: 600; color: var(--color-navy-dark);">
                                                 {{ $peserta->attendee_name ?? '-' }}
                                             </div>
-                                            <div style="font-size: 12px; color: #64748b;">
+                                            <div style="font-size: 12px; color: var(--color-muted-grey);">
                                                 {{ $peserta->attendee_email ?? '-' }}
                                             </div>
                                         </td>
-                                        <td style="padding: 14px 16px; color: #334155;">
+                                        <td style="padding: 14px 16px; color: var(--color-bluish-grey);">
                                             {{ $peserta->ticket_type_name }}
                                         </td>
-                                        <td style="padding: 14px 16px; color: #475569;">
+                                        <td style="padding: 14px 16px; color: var(--color-dark-grey);">
                                             @if ($peserta->checked_in_at)
                                                 {{ \Carbon\Carbon::parse($peserta->checked_in_at)->format('d M Y, H:i:s') }}
                                                 WIB
                                             @else
-                                                <span style="color: #94a3b8;">-</span>
+                                                <span style="color: var(--color-muted-grey);">-</span>
                                             @endif
                                         </td>
                                         <td style="padding: 14px 16px; text-align: center;">
                                             @if ($peserta->status === 'used')
                                                 <span
                                                     style="display: inline-block; background: #dcfce7; color: #166534; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;">
-                                                    ✓ Hadir
+                                                    Hadir
                                                 </span>
                                             @else
                                                 <span
-                                                    style="display: inline-block; background: #f1f5f9; color: #64748b; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;">
+                                                    style="display: inline-block; background: var(--color-surface-muted); color: var(--color-dark-grey); padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;">
                                                     Belum Hadir
                                                 </span>
                                             @endif

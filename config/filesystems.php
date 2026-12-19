@@ -15,6 +15,9 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    'public_disk' => env('FILESYSTEM_PUBLIC_DISK', 's3_public'),
+    'private_disk' => env('FILESYSTEM_PRIVATE_DISK', 's3_private'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
@@ -58,6 +61,33 @@ return [
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
             'throw' => false,
             'report' => false,
+        ],
+
+        's3_public' => [
+            'driver' => 's3',
+            'key' => env('SUPABASE_S3_KEY', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('SUPABASE_S3_SECRET', env('AWS_SECRET_ACCESS_KEY')),
+            'region' => env('SUPABASE_S3_REGION', env('AWS_DEFAULT_REGION', 'ap-southeast-1')),
+            'bucket' => env('SUPABASE_PUBLIC_BUCKET', 'mevent-public'),
+            'url' => env('SUPABASE_PUBLIC_URL'),
+            'endpoint' => rtrim((string) env('SUPABASE_S3_ENDPOINT', env('AWS_ENDPOINT', '')), '/') ?: null,
+            'use_path_style_endpoint' => filter_var(env('AWS_USE_PATH_STYLE_ENDPOINT', true), FILTER_VALIDATE_BOOLEAN),
+            'visibility' => 'public',
+            'throw' => true,
+            'report' => true,
+        ],
+
+        's3_private' => [
+            'driver' => 's3',
+            'key' => env('SUPABASE_S3_KEY', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('SUPABASE_S3_SECRET', env('AWS_SECRET_ACCESS_KEY')),
+            'region' => env('SUPABASE_S3_REGION', env('AWS_DEFAULT_REGION', 'ap-southeast-1')),
+            'bucket' => env('SUPABASE_PRIVATE_BUCKET', 'mevent-private'),
+            'endpoint' => rtrim((string) env('SUPABASE_S3_ENDPOINT', env('AWS_ENDPOINT', '')), '/') ?: null,
+            'use_path_style_endpoint' => filter_var(env('AWS_USE_PATH_STYLE_ENDPOINT', true), FILTER_VALIDATE_BOOLEAN),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => true,
         ],
 
     ],

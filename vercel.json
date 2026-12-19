@@ -2,13 +2,22 @@
     "$schema": "https://openapi.vercel.sh/vercel.json",
     "functions": {
         "api/index.php": {
-            "runtime": "vercel-php@0.8.0"
+            "runtime": "vercel-php@0.9.0",
+            "maxDuration": 30
         }
     },
     "routes": [
         {
-            "src": "/(build|assets|css|js|images|storage)/(.*)",
+            "src": "/build/(.*)",
+            "dest": "/public/build/$1"
+        },
+        {
+            "src": "/(assets|css|js|images)/(.*)",
             "dest": "/public/$1/$2"
+        },
+        {
+            "src": "/(favicon\\.ico|robots\\.txt)",
+            "dest": "/public/$1"
         },
         {
             "src": "/(.*)",
@@ -24,8 +33,14 @@
         "APP_ROUTES_CACHE": "/tmp/routes.php",
         "APP_SERVICES_CACHE": "/tmp/services.php",
         "VIEW_COMPILED_PATH": "/tmp",
-        "CACHE_STORE": "array",
         "LOG_CHANNEL": "stderr",
-        "SESSION_DRIVER": "cookie"
+        "LOG_STACK": "stderr",
+        "QUEUE_CONNECTION": "sync",
+        "SESSION_DRIVER": "database",
+        "CACHE_STORE": "database",
+        "DB_SSLMODE": "require",
+        "DB_EMULATE_PREPARES": "true",
+        "FILESYSTEM_PUBLIC_DISK": "s3_public",
+        "FILESYSTEM_PRIVATE_DISK": "s3_private"
     }
 }

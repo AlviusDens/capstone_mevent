@@ -22,7 +22,7 @@ $eventCategory = $category ?? $event->category ?? null;
         <div class="event-hero-card">
             @if ($event->banner_image)
             <div class="banner-wrapper">
-                <img src="{{ asset('storage/' . $event->banner_image) }}" alt="{{ $event->title }}" class="banner-img" loading="lazy">
+                <img src="{{ \Illuminate\Support\Str::startsWith($event->banner_image, ['http://', 'https://']) ? $event->banner_image : \Illuminate\Support\Facades\Storage::disk(config('filesystems.public_disk', 's3_public'))->url(ltrim($event->banner_image, '/')) }}" alt="{{ $event->title }}" class="banner-img" loading="lazy">
             </div>
             @endif
 

@@ -24,32 +24,36 @@
 
     {{-- CARD KTP --}}
     <div class="card" id="card-ktp" style="transition: all 0.3s ease;">
-        <h2 style="font-size: 18px; font-weight: 700; color: #0F172A; margin-bottom: 16px;">Dokumen KTP</h2>
+        <h2 style="font-size: 18px; font-weight: 700; color: var(--color-navy-dark); margin-bottom: 16px;">Dokumen KTP</h2>
         <div class="field">
             <label>Nomor KTP</label>
-            <p style="font-size: 16px; font-weight: 600; color: #0F172A;">{{ $profile->ktp_number }}</p>
+            <p style="font-size: 16px; font-weight: 600; color: var(--color-navy-dark); font-variant-numeric: tabular-nums;">{{ $profile->ktp_number }}</p>
         </div>
         <div class="field">
             <label>Foto/Scan KTP</label>
             @if ($profile->ktp_image)
-            <a href="{{ route('admin.kyc.document', ['id' => $profile->id, 'type' => 'ktp']) }}" target="_blank" rel="noopener" class="btn btn-dark">
-                📄 Buka Dokumen KTP
+            <a href="{{ route('admin.kyc.document', ['id' => $profile->id, 'type' => 'ktp']) }}" target="_blank" rel="noopener" class="btn btn-navy btn-sm">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+                Buka Dokumen KTP
             </a>
             @else
-            <p style="color: #94A3B8;">Dokumen KTP belum tersedia.</p>
+            <p style="color: var(--color-muted-grey);">Dokumen KTP belum tersedia.</p>
             @endif
         </div>
 
         @if ($profile->verification_status === 'pending')
-        <div class="validation-box" style="margin-top: 16px; padding: 12px 16px; background: #F8FAFC; border-radius: 8px; border: 1px solid #E2E8F0;">
-            <strong style="display: block; margin-bottom: 8px; font-size: 13px;">Tandai Validitas Dokumen <span style="color: #EF4444;">*</span>:</strong>
-            <label style="margin-right: 20px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-weight: 500;">
+        <div class="validation-box">
+            <strong style="display: block; margin-bottom: 8px; font-size: 13px;">Tandai Validitas Dokumen <span style="color: var(--color-danger);">*</span>:</strong>
+            <label class="validation-radio-label">
                 <input type="radio" name="ktp_check" value="valid" required onchange="setIndicator('card-ktp', 'valid')">
-                <span style="color: #166534; font-weight: 700;">✓ Valid</span>
+                <span style="color: var(--color-success-text); font-weight: 700;">Valid</span>
             </label>
-            <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-weight: 500;">
+            <label class="validation-radio-label" style="margin-right: 0;">
                 <input type="radio" name="ktp_check" value="invalid" required onchange="setIndicator('card-ktp', 'invalid')">
-                <span style="color: #991B1B; font-weight: 700;">✕ Tidak Valid</span>
+                <span style="color: var(--color-danger-text); font-weight: 700;">Tidak Valid</span>
             </label>
         </div>
         @endif
@@ -57,32 +61,36 @@
 
     {{-- CARD NPWP --}}
     <div class="card" id="card-npwp" style="transition: all 0.3s ease;">
-        <h2 style="font-size: 18px; font-weight: 700; color: #0F172A; margin-bottom: 16px;">Dokumen NPWP</h2>
+        <h2 style="font-size: 18px; font-weight: 700; color: var(--color-navy-dark); margin-bottom: 16px;">Dokumen NPWP</h2>
         <div class="field">
             <label>Nomor NPWP</label>
-            <p style="font-size: 16px; font-weight: 600; color: #0F172A;">{{ $profile->npwp_number ?: 'Tidak diisi' }}</p>
+            <p style="font-size: 16px; font-weight: 600; color: var(--color-navy-dark); font-variant-numeric: tabular-nums;">{{ $profile->npwp_number ?: 'Tidak diisi' }}</p>
         </div>
         <div class="field">
             <label>Foto/Scan NPWP</label>
             @if ($profile->npwp_image)
-            <a href="{{ route('admin.kyc.document', ['id' => $profile->id, 'type' => 'npwp']) }}" target="_blank" rel="noopener" class="btn btn-dark">
-                📄 Buka Dokumen NPWP
+            <a href="{{ route('admin.kyc.document', ['id' => $profile->id, 'type' => 'npwp']) }}" target="_blank" rel="noopener" class="btn btn-navy btn-sm">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+                Buka Dokumen NPWP
             </a>
             @else
-            <p style="color: #94A3B8;">Dokumen NPWP tidak tersedia.</p>
+            <p style="color: var(--color-muted-grey);">Dokumen NPWP tidak tersedia.</p>
             @endif
         </div>
 
         @if ($profile->verification_status === 'pending')
-        <div class="validation-box" style="margin-top: 16px; padding: 12px 16px; background: #F8FAFC; border-radius: 8px; border: 1px solid #E2E8F0;">
-            <strong style="display: block; margin-bottom: 8px; font-size: 13px;">Tandai Validitas Dokumen <span style="color: #EF4444;">*</span>:</strong>
-            <label style="margin-right: 20px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-weight: 500;">
+        <div class="validation-box">
+            <strong style="display: block; margin-bottom: 8px; font-size: 13px;">Tandai Validitas Dokumen <span style="color: var(--color-danger);">*</span>:</strong>
+            <label class="validation-radio-label">
                 <input type="radio" name="npwp_check" value="valid" required onchange="setIndicator('card-npwp', 'valid')">
-                <span style="color: #166534; font-weight: 700;">✓ Valid</span>
+                <span style="color: var(--color-success-text); font-weight: 700;">Valid</span>
             </label>
-            <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-weight: 500;">
+            <label class="validation-radio-label" style="margin-right: 0;">
                 <input type="radio" name="npwp_check" value="invalid" required onchange="setIndicator('card-npwp', 'invalid')">
-                <span style="color: #991B1B; font-weight: 700;">✕ Tidak Valid</span>
+                <span style="color: var(--color-danger-text); font-weight: 700;">Tidak Valid</span>
             </label>
         </div>
         @endif
@@ -90,32 +98,32 @@
 
     {{-- CARD INFORMASI REKENING BANK --}}
     <div class="card">
-        <h2 style="font-size: 18px; font-weight: 700; color: #0F172A; margin-bottom: 16px;">Informasi Rekening Bank</h2>
+        <h2 style="font-size: 18px; font-weight: 700; color: var(--color-navy-dark); margin-bottom: 16px;">Informasi Rekening Bank</h2>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
             <div class="field" style="margin-bottom: 0;">
                 <label>Nama Bank</label>
-                <p style="font-weight: 600; color: #0F172A;">{{ $profile->bank_name ?: '-' }}</p>
+                <p style="font-weight: 600; color: var(--color-navy-dark);">{{ $profile->bank_name ?: '-' }}</p>
             </div>
             <div class="field" style="margin-bottom: 0;">
                 <label>Nomor Rekening</label>
-                <p style="font-weight: 600; color: #0F172A;">{{ $profile->bank_account_number ?: '-' }}</p>
+                <p style="font-weight: 600; color: var(--color-navy-dark); font-variant-numeric: tabular-nums;">{{ $profile->bank_account_number ?: '-' }}</p>
             </div>
             <div class="field" style="margin-bottom: 0;">
                 <label>Nama Pemilik Rekening</label>
-                <p style="font-weight: 600; color: #0F172A;">{{ $profile->bank_account_holder ?: '-' }}</p>
+                <p style="font-weight: 600; color: var(--color-navy-dark);">{{ $profile->bank_account_holder ?: '-' }}</p>
             </div>
         </div>
     </div>
 
     {{-- TOMBOL AKSI & MODAL / FORM PENOLAKAN (Jika Status Pending) --}}
     @if ($profile->verification_status === 'pending')
-    <div class="card" style="border: 1.5px solid #BAE6FD; background: #F0F9FF;">
-        <h3 style="font-size: 17px; font-weight: 700; color: #0F172A; margin-bottom: 14px;">Keputusan Verifikasi KYC</h3>
+    <div class="card decision-card">
+        <h3 style="font-size: 17px; font-weight: 800; color: var(--color-navy-dark); margin-bottom: 14px;">Keputusan Verifikasi KYC</h3>
 
         {{-- Input Alasan Penolakan (Hidden secara default, muncul jika klik Tolak) --}}
         <div id="rejectionSection" style="display: none; margin-bottom: 16px;">
-            <label for="rejection_reason" style="font-weight: 700; color: #991B1B; margin-bottom: 6px; display: block;">
-                Alasan Penolakan <span style="color: #EF4444;">*</span>:
+            <label for="rejection_reason" style="font-weight: 700; color: var(--color-danger-text); margin-bottom: 6px; display: block;">
+                Alasan Penolakan <span style="color: var(--color-danger);">*</span>:
             </label>
             <textarea name="rejection_reason" id="rejection_reason" rows="4" placeholder="Tuliskan catatan detail alasan penolakan dokumen untuk EO..."></textarea>
         </div>
@@ -123,11 +131,11 @@
         <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
             <button type="button" id="btnApproveAction" class="btn btn-green"
                 data-url="{{ route('admin.kyc.approve', $profile->id) }}" onclick="submitApprove(this)">
-                ✓ Setujui (Approve Akun)
+                Setujui (Approve Akun)
             </button>
 
             <button type="button" id="btnRejectToggle" class="btn btn-red" onclick="toggleRejectForm()">
-                ✕ Tolak Pengajuan
+                Tolak Pengajuan
             </button>
 
             <button type="button" id="btnSubmitReject" class="btn btn-red" style="display: none;"
@@ -138,7 +146,7 @@
     </div>
     @else
     <div class="card" style="display: flex; align-items: center; gap: 12px;">
-        <span style="font-size: 14px; color: #64748B;">Status saat ini:</span>
+        <span style="font-size: 14px; color: var(--color-dark-grey);">Status saat ini:</span>
         <span class="badge {{ $profile->verification_status }}">
             {{ strtoupper($profile->verification_status) }}
         </span>
@@ -171,7 +179,7 @@
         } else {
             section.style.display = 'none';
             submitBtn.style.display = 'none';
-            toggleBtn.textContent = '✕ Tolak Pengajuan';
+            toggleBtn.textContent = 'Tolak Pengajuan';
         }
     }
 

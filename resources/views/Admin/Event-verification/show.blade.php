@@ -15,7 +15,7 @@
 
     <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
-            <h2 style="font-size: 22px; font-weight: 800; color: #0F172A; margin: 0;">{{ $event->title }}</h2>
+            <h2 style="font-size: 22px; font-weight: 800; color: var(--color-navy-dark); margin: 0;">{{ $event->title }}</h2>
 
             <span class="badge {{ $event->status }}">
                 {{ strtoupper($event->status) }}
@@ -25,14 +25,14 @@
         @if ($event->banner_image)
             <div class="field" style="margin-bottom: 24px;">
                 <label>Banner Event</label>
-                <img src="{{ asset('storage/' . $event->banner_image) }}" alt="{{ $event->title }}" style="width: 100%; max-height: 300px; border-radius: 12px; object-fit: cover; border: 1.5px solid #E2E8F0; margin-top: 8px;">
+                <img src="{{ \Illuminate\Support\Str::startsWith($event->banner_image, ['http://', 'https://']) ? $event->banner_image : \Illuminate\Support\Facades\Storage::disk(config('filesystems.public_disk', 's3_public'))->url(ltrim($event->banner_image, '/')) }}" alt="{{ $event->title }}" style="width: 100%; max-height: 300px; border-radius: 12px; object-fit: cover; border: 1.5px solid var(--color-border); margin-top: 8px;">
             </div>
         @endif
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px;">
             <div class="field">
                 <label>Event Organizer</label>
-                <p style="font-weight: 600; color: #0F172A;">{{ $event->eo_name }}</p>
+                <p style="font-weight: 700; color: var(--color-navy-dark);">{{ $event->eo_name }}</p>
             </div>
 
             <div class="field">
@@ -42,7 +42,7 @@
 
             <div class="field">
                 <label>Kategori Acara</label>
-                <p><span class="badge" style="background: #F0F9FF; color: #0369A1;">{{ $event->category_name }}</span></p>
+                <p><span class="badge badge-category">{{ $event->category_name }}</span></p>
             </div>
 
             <div class="field">
@@ -52,28 +52,32 @@
         </div>
 
         <div class="field" style="margin-top: 8px;">
-            <label>Lokasi & Venue</label>
-            <p style="font-weight: 600; color: #0F172A;">{{ $event->venue_name }}, {{ $event->city }}</p>
-            <p style="color: #64748B; font-size: 13px; margin-top: 2px;">{{ $event->address }}</p>
+            <label>Lokasi &amp; Venue</label>
+            <p style="font-weight: 700; color: var(--color-navy-dark);">{{ $event->venue_name }}, {{ $event->city }}</p>
+            <p style="color: var(--color-dark-grey); font-size: 13px; margin-top: 2px;">{{ $event->address }}</p>
         </div>
 
         <div class="field" style="margin-top: 14px;">
             <label>Deskripsi Event</label>
-            <p style="line-height: 1.7; background: #F8FAFC; padding: 14px; border-radius: 8px; border: 1px solid #E2E8F0;">
+            <p style="line-height: 1.7; background: var(--color-bg-page); padding: 14px; border-radius: 8px; border: 1px solid var(--color-border);">
                 {{ $event->description }}
             </p>
         </div>
 
         @if ($event->rejection_reason)
-            <div class="field" style="margin-top: 16px; background: #FEF2F2; padding: 14px; border-radius: 8px; border: 1px solid #FECACA;">
-                <label style="color: #991B1B;">Catatan Penolakan Sebelumnya</label>
-                <p style="color: #7F1D1D;">{{ $event->rejection_reason }}</p>
+            <div class="alert error" style="margin-top: 16px;">
+                <strong>Catatan Penolakan Sebelumnya</strong>
+                <span>{{ $event->rejection_reason }}</span>
             </div>
         @endif
     </div>
 
     <div class="card">
-        <h2 style="font-size: 18px; font-weight: 700; color: #0F172A; margin-bottom: 16px;">Detail Jenis Tiket dan Kuota</h2>
+        <div class="card-header-flex">
+            <div class="card-title-group">
+                <h2>Detail Jenis Tiket dan Kuota</h2>
+            </div>
+        </div>
 
         <div class="table-wrap">
             <table>
@@ -91,22 +95,22 @@
                 <tbody>
                     @forelse($tickets as $ticket)
                         <tr>
-                            <td style="font-weight: 600; color: #0F172A;">{{ $ticket->name }}</td>
-                            <td style="font-weight: 700; color: #0284C7;">
+                            <td style="font-weight: 700; color: var(--color-navy-dark);">{{ $ticket->name }}</td>
+                            <td style="font-weight: 700; color: var(--color-purple); font-variant-numeric: tabular-nums;">
                                 @if($ticket->price > 0)
                                     Rp {{ number_format($ticket->price, 0, ',', '.') }}
                                 @else
                                     Gratis
                                 @endif
                             </td>
-                            <td>{{ $ticket->quota }}</td>
-                            <td>{{ $ticket->reserved_quota ?? 0 }}</td>
-                            <td>{{ $ticket->sold_quota ?? 0 }}</td>
-                            <td>{{ $ticket->max_per_order }}</td>
+                            <td style="font-variant-numeric: tabular-nums;">{{ $ticket->quota }}</td>
+                            <td style="font-variant-numeric: tabular-nums;">{{ $ticket->reserved_quota ?? 0 }}</td>
+                            <td style="font-variant-numeric: tabular-nums;">{{ $ticket->sold_quota ?? 0 }}</td>
+                            <td style="font-variant-numeric: tabular-nums;">{{ $ticket->max_per_order }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" style="text-align: center; padding: 30px; color: #94A3B8;">
+                            <td colspan="6" style="text-align: center; padding: 30px; color: var(--color-muted-grey);">
                                 Belum ada jenis tiket. Periksa kembali pengajuan EO.
                             </td>
                         </tr>
@@ -117,10 +121,10 @@
     </div>
 
     @if ($event->status === 'pending')
-        <div class="card" style="border: 1.5px solid #BAE6FD; background: #F0F9FF;">
-            <h2 style="font-size: 18px; font-weight: 800; color: #0F172A; margin-bottom: 8px;">Keputusan Verifikasi Event</h2>
+        <div class="card decision-card">
+            <h2 style="font-size: 18px; font-weight: 800; color: var(--color-navy-dark); margin-bottom: 8px;">Keputusan Verifikasi Event</h2>
 
-            <p style="color: #64748B; font-size: 14px; margin-bottom: 20px;">
+            <p style="color: var(--color-dark-grey); font-size: 14px; margin-bottom: 20px;">
                 Pastikan informasi acara, kelayakan lokasi, waktu pelaksanaan, dan pengaturan kuota tiket sudah sesuai ketentuan sebelum event dipublikasikan.
             </p>
 
@@ -129,31 +133,31 @@
                 @csrf
 
                 <button type="submit" class="btn btn-green">
-                    ✓ Setujui & Publikasikan Event
+                    Setujui &amp; Publikasikan Event
                 </button>
             </form>
 
-            <hr style="border: 0; border-top: 1px solid #BAE6FD; margin: 24px 0;">
+            <hr class="decision-card-divider">
 
-            <h3 style="font-size: 16px; font-weight: 700; color: #991B1B; margin-bottom: 12px;">Tolak Pengajuan Event</h3>
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--color-danger-text); margin-bottom: 12px;">Tolak Pengajuan Event</h3>
 
             <form action="{{ route('admin.event-verification.reject', $event->id) }}" method="POST"
                 onsubmit="return confirm('Apakah Anda yakin ingin menolak pengajuan event ini? Penyelenggara akan menerima catatan alasan.')">
                 @csrf
 
                 <div class="field">
-                    <label style="color: #991B1B;">Alasan Penolakan <span style="color: #EF4444;">*</span></label>
+                    <label style="color: var(--color-danger-text);">Alasan Penolakan <span style="color: var(--color-danger);">*</span></label>
                     <textarea name="rejection_reason" maxlength="2000" placeholder="Tuliskan catatan detail mengapa event belum disetujui agar EO dapat memperbaikinya..." required>{{ old('rejection_reason') }}</textarea>
                 </div>
 
                 <button type="submit" class="btn btn-red">
-                    ✕ Tolak dengan Catatan
+                    Tolak dengan Catatan
                 </button>
             </form>
         </div>
     @else
         <div class="card" style="display: flex; align-items: center; gap: 12px;">
-            <span style="font-size: 14px; color: #64748B;">Status pengajuan ini:</span>
+            <span style="font-size: 14px; color: var(--color-dark-grey);">Status pengajuan ini:</span>
             <span class="badge {{ $event->status }}">
                 {{ strtoupper($event->status) }}
             </span>

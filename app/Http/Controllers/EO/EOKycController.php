@@ -168,22 +168,23 @@ class EOKycController extends Controller
             'bank_account_holder' => 'required|string|max:255',
         ]);
 
-        $ktpPath = $existingProfile->ktp_image ?? null;
-        $npwpPath = $existingProfile->npwp_image ?? null;
+        $privateDisk = config('filesystems.private_disk', 's3_private');
+        $oldKtpPath = $existingProfile->ktp_image ?? null;
+        $oldNpwpPath = $existingProfile->npwp_image ?? null;
+        $ktpPath = $oldKtpPath;
+        $npwpPath = $oldNpwpPath;
+        $uploadedKtpPath = null;
+        $uploadedNpwpPath = null;
 
         try {
             if ($request->hasFile('ktp_image')) {
-                $ktpPath = $request->file('ktp_image')->store('kyc/ktp', 'local');
-                if ($existingProfile && $existingProfile->ktp_image) {
-                    Storage::disk('local')->delete($existingProfile->ktp_image);
-                }
+                $uploadedKtpPath = $request->file('ktp_image')->store('kyc/ktp', $privateDisk);
+                $ktpPath = $uploadedKtpPath;
             }
 
             if ($request->hasFile('npwp_image')) {
-                $npwpPath = $request->file('npwp_image')->store('kyc/npwp', 'local');
-                if ($existingProfile && $existingProfile->npwp_image) {
-                    Storage::disk('local')->delete($existingProfile->npwp_image);
-                }
+                $uploadedNpwpPath = $request->file('npwp_image')->store('kyc/npwp', $privateDisk);
+                $npwpPath = $uploadedNpwpPath;
             }
 
             DB::transaction(function () use ($request, $userId, $existingProfile, $ktpPath, $npwpPath) {
@@ -219,14 +220,21 @@ class EOKycController extends Controller
                     ]);
             });
         } catch (\Throwable $e) {
-            if ($request->hasFile('ktp_image') && $ktpPath) {
-                Storage::disk('local')->delete($ktpPath);
+            if ($uploadedKtpPath) {
+                rescue(fn () => Storage::disk($privateDisk)->delete($uploadedKtpPath), report: true);
             }
-            if ($request->hasFile('npwp_image') && $npwpPath) {
-                Storage::disk('local')->delete($npwpPath);
+            if ($uploadedNpwpPath) {
+                rescue(fn () => Storage::disk($privateDisk)->delete($uploadedNpwpPath), report: true);
             }
 
             throw $e;
+        }
+
+        if ($uploadedKtpPath && $oldKtpPath && $oldKtpPath !== $uploadedKtpPath) {
+            rescue(fn () => Storage::disk($privateDisk)->delete($oldKtpPath), report: true);
+        }
+        if ($uploadedNpwpPath && $oldNpwpPath && $oldNpwpPath !== $uploadedNpwpPath) {
+            rescue(fn () => Storage::disk($privateDisk)->delete($oldNpwpPath), report: true);
         }
 
         session()->forget('eo_otp_verified');

@@ -404,10 +404,7 @@ class MassRefundDisputeController extends Controller
 
     private function writeApiAuditLog(array $entry): void
     {
-        Log::build([
-            'driver' => 'single',
-            'path'   => storage_path('logs/refund_api.log'),
-        ])->info(json_encode($entry, JSON_UNESCAPED_UNICODE));
+        Log::channel('refund_api')->info(json_encode($entry, JSON_UNESCAPED_UNICODE));
     }
 
     private function getRecentApiLogs(int $limit = 10): array

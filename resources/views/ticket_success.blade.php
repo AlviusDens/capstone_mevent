@@ -5,16 +5,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>E-Tiket M!VENT - {{ $order->order_code }}</title>
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Montserrat:wght@500;600;700;800&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #F8FAFC;
-            --primary: #38BDF8;
-            --primary-dark: #0EA5E9;
-            --text-dark: #0F172A;
-            --text-muted: #64748B;
-            --border-color: #E2E8F0;
+            --bg-color: #F8F9FC;
+            --navy-dark: #2B293D;
+            --yellow: #FFE047;
+            --yellow-hover: #F5D328;
+            --purple: #4539B4;
+            --text-dark: #2D2C3C;
+            --text-muted: #5A5A5A;
+            --border-color: #E4E4EC;
             --success-bg: #DCFCE7;
             --success-text: #166534;
             --warning-bg: #FEF3C7;
@@ -27,7 +30,7 @@
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+            font-family: 'Open Sans', sans-serif;
         }
 
         body {
@@ -58,7 +61,7 @@
         .ticket-top {
             padding: 30px 28px 24px;
             text-align: center;
-            border-bottom: 2px dashed #CBD5E1;
+            border-bottom: 2px dashed var(--border-color);
             position: relative;
         }
 
@@ -83,19 +86,21 @@
         }
 
         .brand-badge {
-            font-size: 13px;
-            font-weight: 700;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 12px;
+            font-weight: 800;
             letter-spacing: 0.1em;
-            color: var(--primary-dark);
+            color: var(--purple);
             text-transform: uppercase;
             margin-bottom: 8px;
             display: block;
         }
 
         .ticket-title {
+            font-family: 'Montserrat', sans-serif;
             font-size: 22px;
-            font-weight: 700;
-            color: var(--text-dark);
+            font-weight: 800;
+            color: var(--navy-dark);
             margin-bottom: 12px;
         }
 
@@ -136,7 +141,7 @@
         .qr-section {
             margin: 22px 0 10px;
             padding: 16px;
-            background: #F8FAFC;
+            background: var(--bg-color);
             border: 1px solid var(--border-color);
             border-radius: 14px;
             display: inline-block;
@@ -181,7 +186,7 @@
         }
 
         .items-card {
-            background: #F8FAFC;
+            background: var(--bg-color);
             border: 1px solid var(--border-color);
             border-radius: 12px;
             padding: 14px 16px;
@@ -226,13 +231,15 @@
         }
 
         .btn-primary {
-            background-color: var(--primary);
-            color: #0C4A6E;
+            background-color: var(--yellow);
+            color: var(--navy-dark);
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
         }
 
         .btn-primary:hover {
-            background-color: var(--primary-dark);
-            color: #FFFFFF;
+            background-color: var(--yellow-hover);
+            color: var(--navy-dark);
             transform: translateY(-1px);
         }
 
@@ -255,7 +262,7 @@
         }
 
         .btn-secondary:hover {
-            background-color: #F1F5F9;
+            background-color: #F1F3F6;
         }
 
         @media print {
@@ -271,7 +278,7 @@
 
             .ticket-card {
                 box-shadow: none;
-                border: 1px solid #CBD5E1;
+                border: 1px solid var(--border-color);
             }
         }
     </style>
@@ -289,7 +296,7 @@
                     @foreach ($e_tickets as $index => $ticket)
                         <div class="qr-section" style="display: block; margin: 14px auto; max-width: 240px;">
                             <div
-                                style="font-size: 11px; font-weight: 700; color: #64748B; margin-bottom: 8px; text-transform: uppercase;">
+                                style="font-size: 11px; font-weight: 700; color: #5A5A5A; margin-bottom: 8px; text-transform: uppercase;">
                                 Tiket #{{ $index + 1 }} • {{ strtoupper($ticket->status ?? 'VALID') }}
                             </div>
                             <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data={{ $ticket->ticket_code }}"

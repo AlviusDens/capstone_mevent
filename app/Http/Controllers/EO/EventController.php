@@ -102,10 +102,11 @@ class EventController extends Controller
         $hasForbiddenContent = count($detectedKeywords) > 0;
         $initialStatus = $hasForbiddenContent ? 'draft' : 'pending';
 
+        $publicDisk = config('filesystems.public_disk', 's3_public');
         $bannerPath = null;
 
         try {
-            $bannerPath = $request->file('banner_image')->store('events', 'public');
+            $bannerPath = $request->file('banner_image')->store('events', $publicDisk);
 
             DB::transaction(function () use (
                 $validated,
@@ -163,7 +164,7 @@ class EventController extends Controller
             });
         } catch (Throwable $e) {
             if ($bannerPath) {
-                Storage::disk('public')->delete($bannerPath);
+                rescue(fn () => Storage::disk($publicDisk)->delete($bannerPath), report: true);
             }
 
             report($e);
@@ -309,51 +310,65 @@ class EventController extends Controller
         // Validasi juga saat EO mengedit kuota tiket event.
         $this->validateTicketQuota($validated['tickets']);
 
-        $bannerPath = $event->banner_image;
+        $publicDisk = config('filesystems.public_disk', 's3_public');
+        $oldBannerPath = $event->banner_image;
+        $bannerPath = $oldBannerPath;
+        $uploadedBannerPath = null;
+
         if ($request->hasFile('banner_image')) {
-            if ($bannerPath && Storage::disk('public')->exists($bannerPath)) {
-                Storage::disk('public')->delete($bannerPath);
-            }
-            $bannerPath = $request->file('banner_image')->store('events', 'public');
+            $uploadedBannerPath = $request->file('banner_image')->store('events', $publicDisk);
+            $bannerPath = $uploadedBannerPath;
         }
 
         // Jika sebelumnya rejected, kembalikan ke draf saat diperbaiki
         $newStatus = ($event->status === 'rejected') ? 'draft' : $event->status;
 
-        DB::transaction(function () use ($request, $validated, $id, $bannerPath, $newStatus) {
-            DB::table('events')->where('id', $id)->update([
-                'title' => $request->title,
-                'slug' => Str::slug($request->title) . '-' . time(),
-                'category_id' => $request->category_id,
-                'description' => $request->description,
-                'banner_image' => $bannerPath,
-                'venue_name' => $request->venue_name,
-                'city' => $request->city,
-                'address' => $request->address,
-                'start_time' => $request->start_time,
-                'end_time' => $request->end_time,
-                'status' => $newStatus,
-                'rejection_reason' => null, // Reset alasan penolakan
-                'updated_at' => now(),
-            ]);
-
-            // Hapus tiket lama dan masukkan tiket baru yang ter-update
-            DB::table('ticket_types')->where('event_id', $id)->delete();
-
-            foreach ($validated['tickets'] as $ticket) {
-                DB::table('ticket_types')->insert([
-                    'event_id' => $id,
-                    'name' => $ticket['name'],
-                    'price' => $ticket['price'],
-                    'quota' => $ticket['quota'],
-                    'max_per_order' => $ticket['max_per_order'],
-                    'start_sales' => $ticket['start_sales'] ?? null,
-                    'end_sales' => $ticket['end_sales'] ?? null,
-                    'created_at' => now(),
+        try {
+            DB::transaction(function () use ($request, $validated, $id, $bannerPath, $newStatus) {
+                DB::table('events')->where('id', $id)->update([
+                    'title' => $request->title,
+                    'slug' => Str::slug($request->title) . '-' . time(),
+                    'category_id' => $request->category_id,
+                    'description' => $request->description,
+                    'banner_image' => $bannerPath,
+                    'venue_name' => $request->venue_name,
+                    'city' => $request->city,
+                    'address' => $request->address,
+                    'start_time' => $request->start_time,
+                    'end_time' => $request->end_time,
+                    'status' => $newStatus,
+                    'rejection_reason' => null, // Reset alasan penolakan
                     'updated_at' => now(),
                 ]);
+
+                // Hapus tiket lama dan masukkan tiket baru yang ter-update
+                DB::table('ticket_types')->where('event_id', $id)->delete();
+
+                foreach ($validated['tickets'] as $ticket) {
+                    DB::table('ticket_types')->insert([
+                        'event_id' => $id,
+                        'name' => $ticket['name'],
+                        'price' => $ticket['price'],
+                        'quota' => $ticket['quota'],
+                        'max_per_order' => $ticket['max_per_order'],
+                        'start_sales' => $ticket['start_sales'] ?? null,
+                        'end_sales' => $ticket['end_sales'] ?? null,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            });
+        } catch (Throwable $e) {
+            if ($uploadedBannerPath) {
+                rescue(fn () => Storage::disk($publicDisk)->delete($uploadedBannerPath), report: true);
             }
-        });
+
+            throw $e;
+        }
+
+        if ($uploadedBannerPath && $oldBannerPath && $oldBannerPath !== $uploadedBannerPath) {
+            rescue(fn () => Storage::disk($publicDisk)->delete($oldBannerPath), report: true);
+        }
 
         return redirect()->route('eo.events.index')->with('success', 'Event berhasil diperbarui!');
     }

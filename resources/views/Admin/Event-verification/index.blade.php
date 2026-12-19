@@ -10,7 +10,13 @@
 </div>
 
 <div class="card">
-    <h3 style="font-size: 17px; font-weight: 700; color: #0F172A; margin-bottom: 16px;">Daftar Event Menunggu Review</h3>
+    <div class="card-header-flex">
+        <div class="card-title-group">
+            <h2>Daftar Event Menunggu Review</h2>
+            <p>Verifikasi informasi acara sebelum dipublikasikan ke katalog publik.</p>
+        </div>
+        <span class="badge pending">{{ count($events) }} Event</span>
+    </div>
 
     <div class="table-wrap">
         <table>
@@ -28,9 +34,9 @@
             <tbody>
                 @forelse($events as $event)
                     <tr>
-                        <td style="font-weight: 600; color: #0F172A;">{{ $event->title }}</td>
+                        <td style="font-weight: 700; color: var(--color-navy-dark);">{{ $event->title }}</td>
                         <td>{{ $event->eo_name }}</td>
-                        <td><span class="badge" style="background: #F0F9FF; color: #0369A1;">{{ $event->category_name }}</span></td>
+                        <td><span class="badge badge-category">{{ $event->category_name }}</span></td>
                         <td>{{ \Carbon\Carbon::parse($event->start_time)->translatedFormat('d M Y, H:i') }}</td>
                         <td>
                             <span class="badge pending">
@@ -38,14 +44,14 @@
                             </span>
                         </td>
                         <td>
-                            <a href="{{ route('admin.event-verification.show', $event->id) }}" class="btn btn-dark" style="font-size: 13px; padding: 7px 14px;">
-                                Periksa Kelayakan →
+                            <a href="{{ route('admin.event-verification.show', $event->id) }}" class="btn btn-navy btn-sm">
+                                Periksa Kelayakan &rarr;
                             </a>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" style="text-align: center; padding: 36px; color: #94A3B8;">
+                        <td colspan="6" style="text-align: center; padding: 36px; color: var(--color-muted-grey);">
                             Tidak ada pengajuan event yang sedang menunggu review.
                         </td>
                     </tr>

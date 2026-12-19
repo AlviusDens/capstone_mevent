@@ -10,6 +10,7 @@
         "endroid/qr-code": "^6.2",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
+        "league/flysystem-aws-s3-v3": "^3.35",
         "midtrans/midtrans-php": "^2.6"
     },
     "require-dev": {
