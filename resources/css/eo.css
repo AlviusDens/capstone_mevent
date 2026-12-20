@@ -3208,6 +3208,74 @@ nav.eoa-navbar {
     text-decoration: underline;
 }
 
+.eoa-email-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 100%;
+    margin: 12px auto 0;
+    padding: 7px 14px;
+    border-radius: 50px;
+    background-color: #f4f5f9;
+    border: 1px solid #e4e4ec;
+    color: #2b293d;
+    font-family: "Montserrat", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    word-break: break-all;
+}
+
+.eoa-otp-resend-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+
+.eoa-otp-resend-label {
+    font-size: 13.5px;
+    color: #5a5a5a;
+}
+
+.eoa-otp-resend-form {
+    display: inline-flex;
+}
+
+.eoa-btn-resend {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: 1.5px solid #2b293d;
+    background-color: #ffffff;
+    color: #2b293d;
+    font-family: "Montserrat", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.eoa-btn-resend:hover:not(:disabled) {
+    background-color: #2b293d;
+    color: #ffe047;
+}
+
+.eoa-btn-resend:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    border-color: #cbd5e1;
+    color: #64748b;
+}
+
+.eoa-otp-back-link {
+    margin-top: 14px;
+    font-size: 13px;
+}
+
 /* --- KYC Specific Structured Sections --- */
 .eoa-kyc-head {
     display: flex;

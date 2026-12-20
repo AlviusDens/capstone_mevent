@@ -6,17 +6,117 @@ use App\Http\Controllers\Controller;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 class EOKycController extends Controller
 {
+    private const OTP_TTL_SECONDS = 180;
+    private const OTP_RESEND_COOLDOWN_SECONDS = 60;
+
+    public static function sendOtp(int $userId, string $name, string $email): void
+    {
+        $normalizedEmail = strtolower(trim($email));
+        $otp = (string) random_int(100000, 999999);
+
+        Mail::raw(
+            "Halo {$name},\n\n"
+                . "Kode OTP pendaftaran EO kamu adalah: {$otp}\n"
+                . "Kode ini berlaku selama 3 menit.\n\n"
+                . "Jangan bagikan kode ini kepada siapa pun.",
+            function ($message) use ($normalizedEmail) {
+                $message->to($normalizedEmail)
+                    ->subject('OTP Pendaftaran EO - M!VENT');
+            }
+        );
+
+        session([
+            'eo_user_id'        => $userId,
+            'eo_nama'           => $name,
+            'eo_email'          => $normalizedEmail,
+            'eo_otp_hash'       => hash('sha256', $otp),
+            'eo_otp_expires_at' => now()->addSeconds(self::OTP_TTL_SECONDS)->timestamp,
+            'eo_otp_sent_at'    => now()->timestamp,
+            'eo_otp_verified'   => false,
+        ]);
+    }
+
     public function otp()
     {
         if (!session('eo_user_id')) {
             return redirect()->route('eo.register');
         }
 
-        return view('EO.Registration.otp');
+        $email = session('eo_email');
+        if (!$email) {
+            $email = DB::table('users')
+                ->where('id', session('eo_user_id'))
+                ->where('role', 'organizer')
+                ->value('email');
+
+            if (!$email) {
+                session()->forget(['eo_user_id', 'eo_nama', 'eo_email', 'eo_otp_hash', 'eo_otp_expires_at', 'eo_otp_sent_at', 'eo_otp_verified']);
+                return redirect()->route('eo.register');
+            }
+
+            session(['eo_email' => $email]);
+        }
+
+        $sentAt = (int) session('eo_otp_sent_at', 0);
+        $resendCooldown = $sentAt > 0
+            ? max(0, self::OTP_RESEND_COOLDOWN_SECONDS - (now()->timestamp - $sentAt))
+            : 0;
+
+        return view('EO.Registration.otp', compact('email', 'resendCooldown'));
+    }
+
+    public function resendOtp()
+    {
+        $userId = session('eo_user_id');
+
+        if (!$userId) {
+            return redirect()->route('eo.register')
+                ->with('error', 'Sesi pendaftaran berakhir. Silakan daftar kembali.');
+        }
+
+        $user = DB::table('users')
+            ->where('id', $userId)
+            ->where('role', 'organizer')
+            ->first();
+
+        if (!$user) {
+            session()->forget(['eo_user_id', 'eo_nama', 'eo_email', 'eo_otp_hash', 'eo_otp_expires_at', 'eo_otp_sent_at', 'eo_otp_verified']);
+            return redirect()->route('eo.register')
+                ->with('error', 'Akun tidak ditemukan. Silakan daftar kembali.');
+        }
+
+        if ($user->status === 'verified') {
+            session()->forget(['eo_otp_hash', 'eo_otp_expires_at', 'eo_otp_sent_at', 'eo_otp_verified']);
+            return redirect()->route('eo.login')
+                ->with('success', 'Akun EO Anda sudah terverifikasi. Silakan login.');
+        }
+
+        if (!is_null($user->email_verified_at)) {
+            session()->forget(['eo_otp_hash', 'eo_otp_expires_at', 'eo_otp_sent_at']);
+            return redirect()->route('eo.kyc');
+        }
+
+        $sentAt = (int) session('eo_otp_sent_at', 0);
+        $elapsed = now()->timestamp - $sentAt;
+        if ($sentAt > 0 && $elapsed < self::OTP_RESEND_COOLDOWN_SECONDS) {
+            $remaining = self::OTP_RESEND_COOLDOWN_SECONDS - $elapsed;
+            return back()->with('error', "Tunggu {$remaining} detik sebelum mengirim ulang kode OTP.");
+        }
+
+        try {
+            self::sendOtp((int) $user->id, (string) $user->name, (string) $user->email);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'Gagal mengirim ulang kode OTP. Silakan coba beberapa saat lagi.');
+        }
+
+        return back()->with('success', 'Kode OTP baru telah dikirim ke ' . $user->email . '.');
     }
 
     public function verifyOtp(Request $request)
@@ -35,7 +135,7 @@ class EOKycController extends Controller
         if (!$otpHash || !$expiresAt) {
             return back()->with(
                 'error',
-                'OTP tidak tersedia. Silakan daftar kembali.'
+                'OTP tidak tersedia. Silakan klik Kirim Ulang OTP.'
             );
         }
 
@@ -47,7 +147,7 @@ class EOKycController extends Controller
 
             return back()->with(
                 'error',
-                'Kode OTP sudah kedaluwarsa. Silakan daftar kembali.'
+                'Kode OTP sudah kedaluwarsa. Silakan klik Kirim Ulang OTP.'
             );
         }
 
@@ -74,6 +174,7 @@ class EOKycController extends Controller
         session()->forget([
             'eo_otp_hash',
             'eo_otp_expires_at',
+            'eo_otp_sent_at',
         ]);
 
         return redirect()->route('eo.kyc');

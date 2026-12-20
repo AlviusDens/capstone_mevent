@@ -57,8 +57,16 @@
             <span class="eoa-step-eyebrow">TAHAP 2 DARI 4</span>
             <h1>Verifikasi Email Anda</h1>
             <p class="eoa-subtitle">
-                Kami telah mengirimkan 6 digit kode OTP ke alamat email Anda. Masukkan kode tersebut untuk melanjutkan aktivasi akun EO.
+                Kami telah mengirimkan 6 digit kode OTP ke alamat email berikut. Masukkan kode tersebut untuk melanjutkan aktivasi akun EO.
             </p>
+            @if (!empty($email ?? session('eo_email')))
+            <div class="eoa-email-pill" aria-label="Email tujuan OTP">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                <span>{{ $email ?? session('eo_email') }}</span>
+            </div>
+            @endif
         </div>
 
         @if (session('error'))
@@ -90,7 +98,7 @@
                     autocomplete="one-time-code"
                     required
                     autofocus>
-                <p class="eoa-field-hint eoa-text-center">Periksa folder Kotak Masuk atau Spam pada email yang Anda daftarkan.</p>
+                <p class="eoa-field-hint eoa-text-center">Periksa folder Kotak Masuk atau Spam pada email yang Anda daftarkan. Kode berlaku selama 3 menit.</p>
             </div>
 
             <button type="submit" class="eoa-btn-navy">
@@ -98,7 +106,54 @@
                 <span class="eoa-btn-arrow">→</span>
             </button>
         </form>
+
+        <div class="eoa-perforation" aria-hidden="true"></div>
+
+        <div class="eoa-otp-resend-box">
+            <span class="eoa-otp-resend-label">Tidak menerima kode OTP?</span>
+            <form action="{{ route('eo.otp.resend') }}" method="POST" class="eoa-otp-resend-form">
+                @csrf
+                <button
+                    type="submit"
+                    id="eoaResendOtpBtn"
+                    class="eoa-btn-resend"
+                    data-cooldown="{{ (int) ($resendCooldown ?? 0) }}"
+                    {{ (int) ($resendCooldown ?? 0) > 0 ? 'disabled' : '' }}>
+                    @if ((int) ($resendCooldown ?? 0) > 0)
+                    Kirim Ulang OTP ({{ (int) $resendCooldown }}d)
+                    @else
+                    Kirim Ulang OTP
+                    @endif
+                </button>
+            </form>
+        </div>
+
+        <div class="eoa-card-footer-link eoa-otp-back-link">
+            <span>Salah alamat email?</span>
+            <a href="{{ route('eo.register') }}">Daftar ulang</a>
+        </div>
     </div>
 
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const resendBtn = document.getElementById('eoaResendOtpBtn');
+        if (!resendBtn) return;
+
+        let remaining = parseInt(resendBtn.dataset.cooldown || '0', 10);
+        if (remaining <= 0) return;
+
+        const timer = setInterval(function() {
+            remaining -= 1;
+            if (remaining <= 0) {
+                clearInterval(timer);
+                resendBtn.disabled = false;
+                resendBtn.textContent = 'Kirim Ulang OTP';
+                return;
+            }
+            resendBtn.textContent = 'Kirim Ulang OTP (' + remaining + 'd)';
+        }, 1000);
+    });
+</script>
 @endsection

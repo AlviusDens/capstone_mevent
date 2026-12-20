@@ -43,6 +43,7 @@ Route::middleware(['guest'])->group(function () {
 
     Route::get('/daftar-eo/otp', [EOKycController::class, 'otp'])->name('eo.otp');
     Route::post('/daftar-eo/otp', [EOKycController::class, 'verifyOtp'])->name('eo.otp.verify');
+    Route::post('/daftar-eo/otp/resend', [EOKycController::class, 'resendOtp'])->name('eo.otp.resend');
 
     Route::get('/daftar-eo/kyc', [EOKycController::class, 'kyc'])->name('eo.kyc');
     Route::post('/daftar-eo/kyc', [EOKycController::class, 'submitKyc'])->name('eo.kyc.submit');

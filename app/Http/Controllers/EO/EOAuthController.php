@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 
 class EOAuthController extends Controller
 {
@@ -84,29 +83,39 @@ class EOAuthController extends Controller
                     'eo_nama'    => $existingUser->name,
                     'eo_email'   => $existingUser->email,
                 ]);
-                session()->forget(['eo_otp_hash', 'eo_otp_expires_at', 'eo_otp_verified']);
+                session()->forget(['eo_otp_hash', 'eo_otp_expires_at', 'eo_otp_sent_at', 'eo_otp_verified']);
 
                 return redirect()->route('eo.pending');
             }
 
-            // Jika masih menunggu pengisian formulir KYC (belum ada di organizer_profiles) atau berstatus rejected:
-            // Langsung arahkan ke formulir KYC tanpa mengulang registrasi & tanpa isi OTP lagi
+            // Jika email belum terverifikasi OTP, wajib kirim & verifikasi OTP dulu (tutup celah bypass)
             if (is_null($existingUser->email_verified_at)) {
-                DB::table('users')
-                    ->where('id', $existingUser->id)
-                    ->update([
-                        'email_verified_at' => now(),
-                        'updated_at'        => now(),
-                    ]);
+                try {
+                    EOKycController::sendOtp(
+                        (int) $existingUser->id,
+                        (string) $existingUser->name,
+                        (string) $existingUser->email
+                    );
+                } catch (\Throwable $e) {
+                    report($e);
+
+                    return back()
+                        ->withInput($request->except('password'))
+                        ->with('error', 'Email OTP gagal dikirim. Periksa konfigurasi email lalu coba lagi.');
+                }
+
+                return redirect()->route('eo.otp')
+                    ->with('success', 'Akun ditemukan namun email belum terverifikasi. Kode OTP baru telah dikirim ke email kamu.');
             }
 
+            // Email sudah terverifikasi sebelumnya — langsung arahkan ke formulir KYC
             session([
                 'eo_user_id'      => $existingUser->id,
                 'eo_nama'         => $existingUser->name,
                 'eo_email'        => $existingUser->email,
                 'eo_otp_verified' => true,
             ]);
-            session()->forget(['eo_otp_hash', 'eo_otp_expires_at']);
+            session()->forget(['eo_otp_hash', 'eo_otp_expires_at', 'eo_otp_sent_at']);
 
             return redirect()->route('eo.kyc')
                 ->with('success', 'Akun ditemukan! Silakan langsung lengkapi dokumen KYC Anda.');
@@ -123,29 +132,11 @@ class EOAuthController extends Controller
             'updated_at' => now(),
         ]);
 
-        // Buat OTP enam digit
-        $otp = (string) random_int(100000, 999999);
-
-        // Simpan hash OTP dan batas waktu 3 menit
-        session([
-            'eo_user_id'        => $userId,
-            'eo_nama'           => trim($validated['nama']),
-            'eo_email'          => $normalizedEmail,
-            'eo_otp_hash'       => hash('sha256', $otp),
-            'eo_otp_expires_at' => now()->addMinutes(3)->timestamp,
-            'eo_otp_verified'   => false,
-        ]);
-
         try {
-            Mail::raw(
-                "Halo {$validated['nama']},\n\n"
-                    . "Kode OTP pendaftaran EO kamu adalah: {$otp}\n"
-                    . "Kode ini berlaku selama 3 menit.\n\n"
-                    . "Jangan bagikan kode ini kepada siapa pun.",
-                function ($message) use ($normalizedEmail) {
-                    $message->to($normalizedEmail)
-                        ->subject('OTP Pendaftaran EO - M!VENT');
-                }
+            EOKycController::sendOtp(
+                (int) $userId,
+                trim($validated['nama']),
+                $normalizedEmail
             );
         } catch (\Throwable $e) {
             // Hapus akun jika email gagal dikirim
@@ -157,6 +148,7 @@ class EOAuthController extends Controller
                 'eo_email',
                 'eo_otp_hash',
                 'eo_otp_expires_at',
+                'eo_otp_sent_at',
                 'eo_otp_verified',
             ]);
 
