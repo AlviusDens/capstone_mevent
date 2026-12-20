@@ -114,7 +114,7 @@
                 <div class="eoe-title-group">
                     @if ($bannerPath)
                     <div class="eoe-thumb">
-                        <img src="{{ \Illuminate\Support\Str::startsWith($bannerPath, ['http://', 'https://']) ? $bannerPath : \Illuminate\Support\Facades\Storage::disk(config('filesystems.public_disk', 's3_public'))->url(ltrim($bannerPath, '/')) }}" alt="{{ $event->title }}" loading="lazy">
+                        <img src="{{ asset('storage/' . $bannerPath) }}" alt="{{ $event->title }}" loading="lazy">
                     </div>
                     @else
                     <div class="eoe-monogram" aria-hidden="true">

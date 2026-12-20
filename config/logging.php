@@ -18,7 +18,7 @@ return [
     |
     */
 
-    'default' => env('LOG_CHANNEL', 'stderr'),
+    'default' => env('LOG_CHANNEL', 'stack'),
 
     /*
     |--------------------------------------------------------------------------
@@ -54,7 +54,7 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'stderr')),
+            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
             'ignore_exceptions' => false,
         ],
 
@@ -114,14 +114,10 @@ return [
         ],
 
         'refund_api' => [
-            'driver' => 'monolog',
+            'driver' => 'single',
+            'path' => storage_path('logs/refund_api.log'),
             'level' => env('LOG_LEVEL', 'info'),
-            'handler' => StreamHandler::class,
-            'handler_with' => [
-                'stream' => 'php://stderr',
-            ],
-            'formatter' => env('LOG_STDERR_FORMATTER'),
-            'processors' => [PsrLogMessageProcessor::class],
+            'replace_placeholders' => true,
         ],
 
         'syslog' => [
@@ -143,7 +139,7 @@ return [
         ],
 
         'emergency' => [
-            'path' => 'php://stderr',
+            'path' => storage_path('logs/laravel.log'),
         ],
 
     ],

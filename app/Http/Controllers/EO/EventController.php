@@ -102,7 +102,7 @@ class EventController extends Controller
         $hasForbiddenContent = count($detectedKeywords) > 0;
         $initialStatus = $hasForbiddenContent ? 'draft' : 'pending';
 
-        $publicDisk = config('filesystems.public_disk', 's3_public');
+        $publicDisk = config('filesystems.public_disk', 'public');
         $bannerPath = null;
 
         try {
@@ -310,7 +310,7 @@ class EventController extends Controller
         // Validasi juga saat EO mengedit kuota tiket event.
         $this->validateTicketQuota($validated['tickets']);
 
-        $publicDisk = config('filesystems.public_disk', 's3_public');
+        $publicDisk = config('filesystems.public_disk', 'public');
         $oldBannerPath = $event->banner_image;
         $bannerPath = $oldBannerPath;
         $uploadedBannerPath = null;

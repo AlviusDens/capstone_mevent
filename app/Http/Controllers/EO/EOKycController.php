@@ -168,7 +168,7 @@ class EOKycController extends Controller
             'bank_account_holder' => 'required|string|max:255',
         ]);
 
-        $privateDisk = config('filesystems.private_disk', 's3_private');
+        $privateDisk = config('filesystems.private_disk', 'local');
         $oldKtpPath = $existingProfile->ktp_image ?? null;
         $oldNpwpPath = $existingProfile->npwp_image ?? null;
         $ktpPath = $oldKtpPath;
