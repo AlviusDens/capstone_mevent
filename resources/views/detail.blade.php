@@ -5,10 +5,17 @@
 @section('content')
 @php
 $eventCategory = $category ?? $event->category ?? null;
+$eventEnded = $isEventEnded ?? \Carbon\Carbon::parse($event->end_time ?? $event->start_time)->lte(now());
 @endphp
 
 <div class="detail-page-wrapper">
     <div class="detail-container">
+        @if (session('error'))
+        <div class="alert-box alert-error" role="alert">
+            {{ session('error') }}
+        </div>
+        @endif
+
         <!-- Tombol Kembali -->
         <a href="{{ route('home') }}" class="btn-back">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -84,8 +91,20 @@ $eventCategory = $category ?? $event->category ?? null;
         <div class="tickets-section">
             <h2 class="section-title">Pilihan Tiket</h2>
 
+            @if ($eventEnded)
+            <div class="alert-box alert-error" role="alert">
+                Event ini sudah berakhir. Penjualan tiket telah ditutup.
+            </div>
+            @endif
+
             <div class="tickets-grid">
                 @forelse ($tickets as $ticket)
+                @php
+                $availableQuota = max(0, (int) $ticket->quota - (int) ($ticket->reserved_quota ?? 0) - (int) ($ticket->sold_quota ?? 0));
+                $salesNotStarted = !empty($ticket->start_sales) && now()->lt(\Carbon\Carbon::parse($ticket->start_sales));
+                $salesEnded = !empty($ticket->end_sales) && now()->gt(\Carbon\Carbon::parse($ticket->end_sales));
+                $canBuyTicket = !$eventEnded && $availableQuota > 0 && !$salesNotStarted && !$salesEnded;
+                @endphp
                 <div class="ticket-card">
                     <div class="ticket-info">
                         <h3 class="ticket-name">{{ $ticket->name }}</h3>
@@ -94,8 +113,10 @@ $eventCategory = $category ?? $event->category ?? null;
                                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                                 <circle cx="12" cy="7" r="4"></circle>
                             </svg>
-                            @if ($ticket->quota > 0)
-                            Tersedia {{ $ticket->quota }} tiket
+                            @if ($eventEnded)
+                            Event telah berakhir
+                            @elseif ($availableQuota > 0)
+                            Tersedia {{ $availableQuota }} tiket
                             @else
                             Tiket habis
                             @endif
@@ -110,10 +131,16 @@ $eventCategory = $category ?? $event->category ?? null;
                             @endif
                         </span>
 
-                        @if ($ticket->quota > 0)
+                        @if ($canBuyTicket)
                         <a href="{{ route('checkout.show', $event->slug) }}" class="btn-buy-ticket">
                             Beli Tiket
                         </a>
+                        @elseif ($eventEnded)
+                        <span class="status-badge rejected">Berakhir</span>
+                        @elseif ($salesNotStarted)
+                        <span class="status-badge rejected">Belum Dibuka</span>
+                        @elseif ($salesEnded)
+                        <span class="status-badge rejected">Ditutup</span>
                         @else
                         <span class="status-badge rejected">Habis</span>
                         @endif

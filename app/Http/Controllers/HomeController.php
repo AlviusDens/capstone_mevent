@@ -10,7 +10,8 @@ class HomeController extends Controller
     public function index(Request $request)
     {
         $query = DB::table('events')
-            ->where('status', 'published');
+            ->where('status', 'published')
+            ->whereRaw('COALESCE(end_time, start_time) > ?', [now()]);
 
         if ($request->filled('keyword')) {
             $keyword = $request->keyword;
