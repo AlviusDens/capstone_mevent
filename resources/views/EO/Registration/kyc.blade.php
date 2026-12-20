@@ -61,7 +61,7 @@
         @if (session('success'))
         <div class="eoa-alert eoa-alert-success" role="alert">{{ session('success') }}</div>
         @endif
-        
+
         @if ($errors->any())
         <div class="eoa-alert eoa-alert-error" role="alert">
             <strong>Periksa kembali data berikut:</strong>
@@ -116,7 +116,10 @@
                         class="eoa-input"
                         value="{{ old('ktp_number', $profile->ktp_number ?? '') }}"
                         placeholder="16 digit nomor KTP"
-                        maxlength="255"
+                        maxlength="16"
+                        minlength="16"
+                        inputmode="numeric"
+                        pattern="\d{16}"
                         required>
                 </div>
 

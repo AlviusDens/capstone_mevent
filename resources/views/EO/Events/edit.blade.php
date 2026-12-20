@@ -54,7 +54,7 @@
                 <label for="banner_image">Banner Event (Opsional)</label>
                 @if ($event->banner_image)
                 <div style="margin-bottom: 12px;">
-                    <img src="{{ \Illuminate\Support\Str::startsWith($event->banner_image, ['http://', 'https://']) ? $event->banner_image : \Illuminate\Support\Facades\Storage::disk(config('filesystems.public_disk', 's3_public'))->url(ltrim($event->banner_image, '/')) }}" alt="Banner Event" style="max-height: 140px; border-radius: 8px; border: 1.5px solid var(--color-border); object-fit: cover;">
+                    <img src="{{ asset('storage/' . $event->banner_image) }}" alt="Banner Event" style="max-height: 140px; border-radius: 8px; border: 1.5px solid var(--color-border); object-fit: cover;">
                 </div>
                 @endif
                 <input type="file" id="banner_image" name="banner_image" accept=".jpg,.jpeg,.png">

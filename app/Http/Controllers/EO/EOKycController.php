@@ -260,7 +260,7 @@ class EOKycController extends Controller
 
         $request->validate([
             'organization_name'   => 'required|string|max:255',
-            'ktp_number'          => 'required|string|max:255',
+            'ktp_number'          => 'required|digits:16',
             'ktp_image'           => "$ktpRequired|image|mimes:jpg,jpeg,png|max:2048",
             'npwp_number'         => 'nullable|string|max:255',
             'npwp_image'          => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
@@ -269,7 +269,7 @@ class EOKycController extends Controller
             'bank_account_holder' => 'required|string|max:255',
         ]);
 
-        $privateDisk = config('filesystems.private_disk', 's3_private');
+        $privateDisk = config('filesystems.private_disk', 'local');
         $oldKtpPath = $existingProfile->ktp_image ?? null;
         $oldNpwpPath = $existingProfile->npwp_image ?? null;
         $ktpPath = $oldKtpPath;
@@ -322,20 +322,20 @@ class EOKycController extends Controller
             });
         } catch (\Throwable $e) {
             if ($uploadedKtpPath) {
-                rescue(fn () => Storage::disk($privateDisk)->delete($uploadedKtpPath), report: true);
+                rescue(fn() => Storage::disk($privateDisk)->delete($uploadedKtpPath), report: true);
             }
             if ($uploadedNpwpPath) {
-                rescue(fn () => Storage::disk($privateDisk)->delete($uploadedNpwpPath), report: true);
+                rescue(fn() => Storage::disk($privateDisk)->delete($uploadedNpwpPath), report: true);
             }
 
             throw $e;
         }
 
         if ($uploadedKtpPath && $oldKtpPath && $oldKtpPath !== $uploadedKtpPath) {
-            rescue(fn () => Storage::disk($privateDisk)->delete($oldKtpPath), report: true);
+            rescue(fn() => Storage::disk($privateDisk)->delete($oldKtpPath), report: true);
         }
         if ($uploadedNpwpPath && $oldNpwpPath && $oldNpwpPath !== $uploadedNpwpPath) {
-            rescue(fn () => Storage::disk($privateDisk)->delete($oldNpwpPath), report: true);
+            rescue(fn() => Storage::disk($privateDisk)->delete($oldNpwpPath), report: true);
         }
 
         session()->forget('eo_otp_verified');

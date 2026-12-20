@@ -25,7 +25,7 @@
         @if ($event->banner_image)
             <div class="field" style="margin-bottom: 24px;">
                 <label>Banner Event</label>
-                <img src="{{ \Illuminate\Support\Str::startsWith($event->banner_image, ['http://', 'https://']) ? $event->banner_image : \Illuminate\Support\Facades\Storage::disk(config('filesystems.public_disk', 's3_public'))->url(ltrim($event->banner_image, '/')) }}" alt="{{ $event->title }}" style="width: 100%; max-height: 300px; border-radius: 12px; object-fit: cover; border: 1.5px solid var(--color-border); margin-top: 8px;">
+                <img src="{{ asset('storage/' . $event->banner_image) }}" alt="{{ $event->title }}" style="width: 100%; max-height: 300px; border-radius: 12px; object-fit: cover; border: 1.5px solid var(--color-border); margin-top: 8px;">
             </div>
         @endif
 

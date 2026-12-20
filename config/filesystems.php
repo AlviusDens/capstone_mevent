@@ -15,8 +15,8 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
-    'public_disk' => env('FILESYSTEM_PUBLIC_DISK', 's3_public'),
-    'private_disk' => env('FILESYSTEM_PRIVATE_DISK', 's3_private'),
+    'public_disk' => env('FILESYSTEM_PUBLIC_DISK', 'public'),
+    'private_disk' => env('FILESYSTEM_PRIVATE_DISK', 'local'),
 
     /*
     |--------------------------------------------------------------------------
