@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\EO;
 
 use App\Http\Controllers\Controller;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -394,10 +395,13 @@ class EventController extends Controller
             ->orderBy('price', 'asc')
             ->get();
 
+        $isEventEnded = Carbon::parse($event->end_time ?? $event->start_time)->lte(now());
+
         return view('detail', compact(
             'event',
             'category',
-            'tickets'
+            'tickets',
+            'isEventEnded'
         ));
     }
 

@@ -26,6 +26,11 @@ class CheckoutController extends Controller
             abort(404, 'Event tidak ditemukan.');
         }
 
+        if ($this->isEventEnded($event)) {
+            return redirect()->route('events.show', $event->slug)
+                ->with('error', 'Event ini sudah berakhir. Tiket tidak dapat dibeli.');
+        }
+
         $e_tickets = DB::table('ticket_types')
             ->where('event_id', $event->id)
             ->orderBy('price', 'asc')
@@ -46,10 +51,24 @@ class CheckoutController extends Controller
             'quantities.*' => 'required|integer|min:0',
         ]);
 
+        // Pastikan event masih aktif dan belum melewati tanggal berakhir sebelum melanjutkan order/snap token lama
+        $targetEvent = DB::table('events')
+            ->where('id', $validated['event_id'])
+            ->where('status', 'published')
+            ->first();
+
+        if (!$targetEvent) {
+            return response()->json(['message' => 'Event tidak ditemukan.'], 422);
+        }
+
+        if ($this->isEventEnded($targetEvent)) {
+            return response()->json(['message' => 'Event ini sudah berakhir. Tiket tidak dapat dibeli.'], 422);
+        }
+
         //cek apakah ada order pending untuk event dan email yang sama
         $existingPendingOrder = DB::table('orders')
-            ->where('event_id', $request->event_id)
-            ->where('customer_email', $request->buyer_email)
+            ->where('event_id', $targetEvent->id)
+            ->whereRaw('LOWER(customer_email) = ?', [strtolower(trim($validated['buyer_email']))])
             ->where('status', 'pending')
             ->whereNotNull('snap_token')
             ->where(function ($query) {
@@ -79,8 +98,8 @@ class CheckoutController extends Controller
                 if (!$event) {
                     throw new DomainException('Event tidak ditemukan.');
                 }
-                if (Carbon::parse($event->end_time)->isPast()) {
-                    throw new DomainException('Event ini sudah berakhir.');
+                if ($this->isEventEnded($event)) {
+                    throw new DomainException('Event ini sudah berakhir. Tiket tidak dapat dibeli.');
                 }
 
                 // Hanya tiket dengan jumlah > 0
@@ -278,6 +297,16 @@ class CheckoutController extends Controller
                 'message' => 'Terjadi kesalahan saat memproses pesanan. Silakan coba lagi.',
             ], 500);
         }
+    }
+
+    /**
+     * Cek apakah event sudah berakhir (melewati waktu sekarang).
+     */
+    private function isEventEnded(object $event): bool
+    {
+        $cutoff = $event->end_time ?? $event->start_time ?? null;
+
+        return $cutoff === null || Carbon::parse($cutoff)->lte(now());
     }
 
     /**
