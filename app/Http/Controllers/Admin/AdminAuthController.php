@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class AdminAuthController extends Controller
@@ -27,8 +28,10 @@ class AdminAuthController extends Controller
             'password' => 'required',
         ]);
 
+        $email = strtolower(trim($request->email));
+
         // Memeriksa email dan password admin
-        $user = User::where('email', $request->email)
+        $user = User::whereRaw('LOWER(email) = ?', [$email])
             ->where('role', 'admin')
             ->first();
 
@@ -43,6 +46,19 @@ class AdminAuthController extends Controller
                     'email' => 'Email atau password salah.',
                 ]);
         }
+
+        // Bersihkan sesi role lain (EO / Panitia) sebelum membuat session login admin
+        Auth::logout();
+        $request->session()->forget([
+            'eo_login',
+            'eo_user_id',
+            'eo_nama',
+            'eo_email',
+            'eo_otp_verified',
+            'eo_otp_hash',
+            'eo_otp_expires_at',
+            'panitia_user_id',
+        ]);
 
         // Membuat session login baru
         $request->session()->regenerate();

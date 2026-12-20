@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Panitia;
 use App\Http\Controllers\Controller;
 use App\Models\Panitia;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PanitiaController extends Controller
 {
@@ -17,9 +18,22 @@ class PanitiaController extends Controller
                 ->with('error', 'Sesi login EO telah berakhir, silakan login ulang.');
         }
 
+        $request->merge([
+            'email' => strtolower(trim((string) $request->input('email'))),
+        ]);
+
         $validated = $request->validate([
             'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users,email',
+            'email'    => [
+                'required',
+                'email',
+                'max:255',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (DB::table('users')->whereRaw('LOWER(email) = ?', [strtolower((string) $value)])->exists()) {
+                        $fail('Email sudah terdaftar.');
+                    }
+                },
+            ],
             'password' => 'required|string|min:6',
         ]);
 

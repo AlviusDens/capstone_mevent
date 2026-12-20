@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Panitia;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use App\Models\User;
 
 class PanitiaAuthController extends Controller
 {
@@ -26,11 +28,13 @@ class PanitiaAuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        $user = \App\Models\User::where('email', $credentials['email'])
+        $email = strtolower(trim($credentials['email']));
+
+        $user = User::whereRaw('LOWER(email) = ?', [$email])
             ->where('role', 'panitia')
             ->first();
 
-        if (!$user || !\Illuminate\Support\Facades\Hash::check($credentials['password'], $user->password)) {
+        if (!$user || !Hash::check($credentials['password'], $user->password)) {
             return back()->withInput($request->only('email'))->with('error', 'Email atau password panitia salah.');
         }
 
@@ -39,10 +43,20 @@ class PanitiaAuthController extends Controller
         }
 
         // Bersihkan sisa session role lain agar tidak bentrok
-        session()->forget(['eo_login', 'eo_user_id', 'eo_nama', 'eo_email', 'admin_login', 'admin_user_id']);
+        session()->forget([
+            'eo_login',
+            'eo_user_id',
+            'eo_nama',
+            'eo_email',
+            'admin_login',
+            'admin_id',
+            'admin_user_id',
+            'admin_name',
+            'admin_email',
+        ]);
         $request->session()->regenerate();
 
-        \Illuminate\Support\Facades\Auth::login($user);
+        Auth::login($user);
 
         return redirect()->route('panitia.scan.index');
     }

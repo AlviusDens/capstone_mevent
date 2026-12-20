@@ -17,6 +17,8 @@ use Illuminate\Notifications\Notifiable;
     'phone_number',
     'role',
     'status',
+    'eo_id',
+    'email_verified_at',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable

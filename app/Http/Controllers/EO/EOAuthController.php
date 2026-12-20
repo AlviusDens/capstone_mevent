@@ -187,8 +187,9 @@ class EOAuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        $attemptsKey = 'login_attempts_' . md5($request->email);
-        $lockoutKey  = 'login_lockout_' . md5($request->email);
+        $email = strtolower(trim($request->email));
+        $attemptsKey = 'login_attempts_' . md5($email);
+        $lockoutKey  = 'login_lockout_' . md5($email);
 
         if (session()->has($lockoutKey) && now()->timestamp < session($lockoutKey)) {
             $remainingMinutes = ceil((session($lockoutKey) - now()->timestamp) / 60);
@@ -197,7 +198,7 @@ class EOAuthController extends Controller
                 ->with('error', "Akun terblokir sementara. Silakan coba lagi dalam {$remainingMinutes} menit.");
         }
 
-        $user = User::where('email', $request->email)
+        $user = User::whereRaw('LOWER(email) = ?', [$email])
             ->where('role', 'organizer')
             ->first();
 
@@ -223,7 +224,16 @@ class EOAuthController extends Controller
             return back()->with('error', 'Akun EO belum terverifikasi atau sedang ditangguhkan.');
         }
 
-        session()->forget([$attemptsKey, $lockoutKey, 'admin_login', 'admin_user_id']);
+        session()->forget([
+            $attemptsKey,
+            $lockoutKey,
+            'admin_login',
+            'admin_id',
+            'admin_user_id',
+            'admin_name',
+            'admin_email',
+            'panitia_user_id',
+        ]);
         $request->session()->regenerate();
 
         // Sinkronisasi ke Guard Auth Laravel agar kompatibel dengan PanitiaScanController
