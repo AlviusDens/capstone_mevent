@@ -130,7 +130,7 @@
         if (!empty($event->banner_image)) {
         $imagePath = \Illuminate\Support\Str::startsWith($event->banner_image, ['http://', 'https://'])
         ? $event->banner_image
-        : asset('storage/' . ltrim($event->banner_image, '/'));
+        : \Illuminate\Support\Facades\Storage::disk(config('filesystems.public_disk', 'public'))->url(ltrim($event->banner_image, '/'));
         }
 
         $categoryName = $event->category->name

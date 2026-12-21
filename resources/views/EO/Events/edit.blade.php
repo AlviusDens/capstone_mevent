@@ -54,7 +54,7 @@
                 <label for="banner_image">Banner Event (Opsional)</label>
                 @if ($event->banner_image)
                 <div style="margin-bottom: 12px;">
-                    <img src="{{ asset('storage/' . $event->banner_image) }}" alt="Banner Event" style="max-height: 140px; border-radius: 8px; border: 1.5px solid var(--color-border); object-fit: cover;">
+                    <img src="{{ \Illuminate\Support\Str::startsWith((string) $event->banner_image, ['http://', 'https://']) ? $event->banner_image : \Illuminate\Support\Facades\Storage::disk(config('filesystems.public_disk', 'public'))->url(ltrim((string) $event->banner_image, '/')) }}" alt="Banner Event" style="max-height: 140px; border-radius: 8px; border: 1.5px solid var(--color-border); object-fit: cover;">
                 </div>
                 @endif
                 <input type="file" id="banner_image" name="banner_image" accept=".jpg,.jpeg,.png">
@@ -100,22 +100,24 @@
         </section>
 
         <!-- 4. TIKET DAN KUOTA -->
+        <!-- 4. TIKET DAN KUOTA -->
         <section class="form-section-card">
             <h3 class="form-section-title">4. Jenis Tiket dan Kuota</h3>
 
-            <div id="ticket-container">
-                @php
-                $existingTickets = old('tickets', $tickets->map(function($t) {
-                    return [
-                        'name' => $t->name,
-                        'price' => $t->price,
-                        'quota' => $t->quota,
-                        'max_per_order' => $t->max_per_order,
-                        'start_sales' => $t->start_sales ? \Carbon\Carbon::parse($t->start_sales)->format('Y-m-d\TH:i') : '',
-                        'end_sales' => $t->end_sales ? \Carbon\Carbon::parse($t->end_sales)->format('Y-m-d\TH:i') : '',
-                    ];
-                })->toArray());
-                @endphp
+            @php
+            $existingTickets = old('tickets', $tickets->map(function($t) {
+            return [
+            'name' => $t->name,
+            'price' => $t->price,
+            'quota' => $t->quota,
+            'max_per_order' => $t->max_per_order,
+            'start_sales' => $t->start_sales ? \Carbon\Carbon::parse($t->start_sales)->format('Y-m-d\TH:i') : '',
+            'end_sales' => $t->end_sales ? \Carbon\Carbon::parse($t->end_sales)->format('Y-m-d\TH:i') : '',
+            ];
+            })->toArray());
+            @endphp
+
+            <div id="ticket-container" data-initial-count="{{ count($existingTickets) }}">
 
                 @foreach ($existingTickets as $i => $ticket)
                 <div class="ticket-card-item">
@@ -170,7 +172,7 @@
 <script>
     const container = document.getElementById('ticket-container');
     const addButton = document.getElementById('add-ticket');
-    let ticketIndex = @json(count($existingTickets));
+    let ticketIndex = Number(container.dataset.initialCount || 0);
 
     function updateTicketNumbers() {
         const cards = container.querySelectorAll('.ticket-card-item');

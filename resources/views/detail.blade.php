@@ -29,7 +29,7 @@ $eventEnded = $isEventEnded ?? \Carbon\Carbon::parse($event->end_time ?? $event-
         <div class="event-hero-card">
             @if ($event->banner_image)
             <div class="banner-wrapper">
-                <img src="{{ asset('storage/' . $event->banner_image) }}" alt="{{ $event->title }}" class="banner-img" loading="lazy">
+                <img src="{{ \Illuminate\Support\Str::startsWith((string) $event->banner_image, ['http://', 'https://']) ? $event->banner_image : \Illuminate\Support\Facades\Storage::disk(config('filesystems.public_disk', 'public'))->url(ltrim((string) $event->banner_image, '/')) }}" alt="{{ $event->title }}" class="banner-img" loading="lazy">
             </div>
             @endif
 
