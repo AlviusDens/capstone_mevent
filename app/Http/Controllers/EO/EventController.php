@@ -88,20 +88,23 @@ class EventController extends Controller
                 ]);
             }
         }
-        $forbiddenKeywords = ['judi', 'sara', 'kekerasan', 'narkoba', 'pornografi', 'radikalisme', 'sabung ayam', 'tarung bebas', 'ponzi', 'jancok', 'patek'];
-        $textToScan = strtolower($validated['title'] . ' ' . $validated['description']);
 
-        $detectedKeywords = [];
-        foreach ($forbiddenKeywords as $word) {
-            if (str_contains($textToScan, $word)) {
-                $detectedKeywords[] = $word;
-            }
-        }
+        $detectedKeywords = $this->detectForbiddenKeywords([
+            $validated['title'],
+            $validated['description'],
+            $validated['venue_name'],
+            $validated['city'],
+            $validated['address'],
+            ...array_column($validated['tickets'], 'name'),
+        ]);
 
-        // Jika mengandung kata terlarang -> simpan sebagai 'draft' (Need Fix)
+        // Jika mengandung kata terlarang -> langsung 'rejected' oleh sistem (bukan 'draft')
         // Jika lolos filter -> simpan sebagai 'pending' (Pending Review)
         $hasForbiddenContent = count($detectedKeywords) > 0;
-        $initialStatus = $hasForbiddenContent ? 'draft' : 'pending';
+        $initialStatus = $hasForbiddenContent ? 'rejected' : 'pending';
+        $rejectionReason = $hasForbiddenContent
+            ? 'Ditolak otomatis oleh sistem karena mengandung kata terlarang: ' . implode(', ', $detectedKeywords) . '.'
+            : null;
 
         $publicDisk = config('filesystems.public_disk', 'public');
         $bannerPath = null;
@@ -113,7 +116,8 @@ class EventController extends Controller
                 $validated,
                 $userId,
                 $bannerPath,
-                $initialStatus
+                $initialStatus,
+                $rejectionReason
             ) {
                 // Buat slug unik
                 $baseSlug = Str::slug($validated['title']);
@@ -128,7 +132,7 @@ class EventController extends Controller
                     $counter++;
                 }
 
-                // Simpan event dengan status 'pending' (atau 'draft' jika terdeteksi SARA)
+                // Simpan event dengan status 'pending' atau langsung 'rejected' jika mengandung kata terlarang
                 $eventId = DB::table('events')->insertGetId([
                     'user_id' => $userId,
                     'category_id' => $validated['category_id'],
@@ -142,6 +146,7 @@ class EventController extends Controller
                     'start_time' => $validated['start_time'],
                     'end_time' => $validated['end_time'],
                     'status' => $initialStatus,
+                    'rejection_reason' => $rejectionReason,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -165,7 +170,7 @@ class EventController extends Controller
             });
         } catch (Throwable $e) {
             if ($bannerPath) {
-                rescue(fn () => Storage::disk($publicDisk)->delete($bannerPath), report: true);
+                rescue(fn() => Storage::disk($publicDisk)->delete($bannerPath), report: true);
             }
 
             report($e);
@@ -177,10 +182,9 @@ class EventController extends Controller
                 ]);
         }
 
-        // Umpan balik jika mengandung kata terlarang
         if ($hasForbiddenContent) {
             return redirect()->route('eo.events.index')
-                ->with('error', 'Event disimpan sebagai Draf (Perlu Perbaikan) karena terdeteksi kata terlarang: (' . implode(', ', $detectedKeywords) . '). Silakan perbaiki sebelum mengajukan kembali.');
+                ->with('error', 'Event otomatis ditolak (Rejected) oleh sistem karena terdeteksi kata terlarang: (' . implode(', ', $detectedKeywords) . '). Silakan perbaiki konten melalui menu Edit sebelum mengajukan kembali.');
         }
 
         return redirect()->route('eo.events.index')
@@ -202,7 +206,6 @@ class EventController extends Controller
         return view('EO.Events.daftar', compact('events'));
     }
 
-    // Ajukan event untuk ditinjau admin
     public function submitForReview($id)
     {
         if (!session('eo_login') || !session('eo_user_id')) {
@@ -224,13 +227,39 @@ class EventController extends Controller
                 ->with('error', 'Hanya event berstatus draft yang dapat diajukan.');
         }
 
-        $ticketCount = DB::table('ticket_types')
+        $tickets = DB::table('ticket_types')
             ->where('event_id', $id)
-            ->count();
+            ->get();
 
-        if ($ticketCount < 1) {
+        if ($tickets->count() < 1) {
             return redirect()->route('eo.events.index')
                 ->with('error', 'Tambahkan minimal satu jenis tiket.');
+        }
+
+        $detectedKeywords = $this->detectForbiddenKeywords([
+            $event->title,
+            $event->description,
+            $event->venue_name,
+            $event->city,
+            $event->address,
+            ...$tickets->pluck('name')->all(),
+        ]);
+
+        if (count($detectedKeywords) > 0) {
+            $rejectionReason = 'Ditolak otomatis oleh sistem karena mengandung kata terlarang: ' . implode(', ', $detectedKeywords) . '.';
+
+            DB::table('events')
+                ->where('id', $id)
+                ->where('user_id', session('eo_user_id'))
+                ->where('status', 'draft')
+                ->update([
+                    'status' => 'rejected',
+                    'rejection_reason' => $rejectionReason,
+                    'updated_at' => now(),
+                ]);
+
+            return redirect()->route('eo.events.index')
+                ->with('error', 'Pengajuan gagal. Event otomatis ditolak (Rejected) oleh sistem karena terdeteksi kata terlarang: (' . implode(', ', $detectedKeywords) . ').');
         }
 
         DB::table('events')
@@ -239,13 +268,13 @@ class EventController extends Controller
             ->where('status', 'draft')
             ->update([
                 'status' => 'pending',
+                'rejection_reason' => null,
                 'updated_at' => now(),
             ]);
 
         return redirect()->route('eo.events.index')
             ->with('success', 'Event berhasil diajukan untuk verifikasi admin.');
     }
-
 
     public function edit($id)
     {
@@ -311,6 +340,27 @@ class EventController extends Controller
         // Validasi juga saat EO mengedit kuota tiket event.
         $this->validateTicketQuota($validated['tickets']);
 
+        $detectedKeywords = $this->detectForbiddenKeywords([
+            $validated['title'],
+            $validated['description'],
+            $validated['venue_name'],
+            $validated['city'],
+            $validated['address'],
+            ...array_column($validated['tickets'], 'name'),
+        ]);
+
+        $hasForbiddenContent = count($detectedKeywords) > 0;
+
+        // Jika masih mengandung kata terlarang -> paksa status 'rejected' (jangan simpan ke 'draft')
+        // Jika bersih dan sebelumnya 'rejected' -> kembalikan ke 'draft' untuk diajukan ulang
+        $newStatus = $hasForbiddenContent
+            ? 'rejected'
+            : (($event->status === 'rejected') ? 'draft' : $event->status);
+
+        $rejectionReason = $hasForbiddenContent
+            ? 'Ditolak otomatis oleh sistem karena mengandung kata terlarang: ' . implode(', ', $detectedKeywords) . '.'
+            : null;
+
         $publicDisk = config('filesystems.public_disk', 'public');
         $oldBannerPath = $event->banner_image;
         $bannerPath = $oldBannerPath;
@@ -321,24 +371,21 @@ class EventController extends Controller
             $bannerPath = $uploadedBannerPath;
         }
 
-        // Jika sebelumnya rejected, kembalikan ke draf saat diperbaiki
-        $newStatus = ($event->status === 'rejected') ? 'draft' : $event->status;
-
         try {
-            DB::transaction(function () use ($request, $validated, $id, $bannerPath, $newStatus) {
+            DB::transaction(function () use ($validated, $id, $bannerPath, $newStatus, $rejectionReason) {
                 DB::table('events')->where('id', $id)->update([
-                    'title' => $request->title,
-                    'slug' => Str::slug($request->title) . '-' . time(),
-                    'category_id' => $request->category_id,
-                    'description' => $request->description,
+                    'title' => $validated['title'],
+                    'slug' => Str::slug($validated['title']) . '-' . time(),
+                    'category_id' => $validated['category_id'],
+                    'description' => $validated['description'],
                     'banner_image' => $bannerPath,
-                    'venue_name' => $request->venue_name,
-                    'city' => $request->city,
-                    'address' => $request->address,
-                    'start_time' => $request->start_time,
-                    'end_time' => $request->end_time,
+                    'venue_name' => $validated['venue_name'],
+                    'city' => $validated['city'],
+                    'address' => $validated['address'],
+                    'start_time' => $validated['start_time'],
+                    'end_time' => $validated['end_time'],
                     'status' => $newStatus,
-                    'rejection_reason' => null, // Reset alasan penolakan
+                    'rejection_reason' => $rejectionReason,
                     'updated_at' => now(),
                 ]);
 
@@ -361,14 +408,19 @@ class EventController extends Controller
             });
         } catch (Throwable $e) {
             if ($uploadedBannerPath) {
-                rescue(fn () => Storage::disk($publicDisk)->delete($uploadedBannerPath), report: true);
+                rescue(fn() => Storage::disk($publicDisk)->delete($uploadedBannerPath), report: true);
             }
 
             throw $e;
         }
 
         if ($uploadedBannerPath && $oldBannerPath && $oldBannerPath !== $uploadedBannerPath) {
-            rescue(fn () => Storage::disk($publicDisk)->delete($oldBannerPath), report: true);
+            rescue(fn() => Storage::disk($publicDisk)->delete($oldBannerPath), report: true);
+        }
+
+        if ($hasForbiddenContent) {
+            return redirect()->route('eo.events.index')
+                ->with('error', 'Perubahan disimpan dengan status Ditolak (Rejected) karena masih terdeteksi kata terlarang: (' . implode(', ', $detectedKeywords) . ').');
         }
 
         return redirect()->route('eo.events.index')->with('success', 'Event berhasil diperbarui!');
@@ -468,5 +520,44 @@ class EventController extends Controller
                 ],
             ]);
         }
+    }
+    private function detectForbiddenKeywords(array $texts): array
+    {
+        $defaultKeywords = [
+            'judi',
+            'sara',
+            'kekerasan',
+            'narkoba',
+            'pornografi',
+            'radikalisme',
+            'sabung ayam',
+            'tarung bebas',
+            'ponzi',
+            'jancok',
+            'patek',
+            'kontol',
+        ];
+
+        // Bisa dipindahkan ke config/events.php pada key 'forbidden_keywords' agar mudah dikelola
+        $forbiddenKeywords = config('events.forbidden_keywords', $defaultKeywords);
+
+        $combined = implode(' ', array_filter($texts, fn($value) => is_string($value) && $value !== ''));
+        $textToScan = Str::lower(preg_replace('/\s+/', ' ', $combined) ?? $combined);
+
+        $detected = [];
+        foreach ($forbiddenKeywords as $word) {
+            $normalizedWord = Str::lower(trim($word));
+            if ($normalizedWord === '') {
+                continue;
+            }
+
+            // Batas huruf agar 'sara' tidak salah mendeteksi kata seperti 'saran' atau 'sarana'
+            $pattern = '/(?<!\p{L})' . preg_quote($normalizedWord, '/') . '(?!\p{L})/u';
+            if (preg_match($pattern, $textToScan)) {
+                $detected[] = $word;
+            }
+        }
+
+        return array_values(array_unique($detected));
     }
 }
