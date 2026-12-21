@@ -184,7 +184,7 @@ class EventController extends Controller
 
         if ($hasForbiddenContent) {
             return redirect()->route('eo.events.index')
-                ->with('error', 'Event otomatis ditolak (Rejected) oleh sistem karena terdeteksi kata terlarang: (' . implode(', ', $detectedKeywords) . '). Silakan perbaiki konten melalui menu Edit sebelum mengajukan kembali.');
+                ->with('error', 'Event otomatis ditolak (Rejected) oleh sistem karena terdeteksi kata terlarang: (' . implode(', ', $detectedKeywords) . ')');
         }
 
         return redirect()->route('eo.events.index')
